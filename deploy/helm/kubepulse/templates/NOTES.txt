@@ -1,0 +1,15 @@
+KubePulse agent installed.
+
+Default RBAC does not grant nodes/proxy, exec, attach, Secret access, or mutation.
+Telemetry mode: {{ .Values.telemetry.mode }}
+Kubelet access enabled: {{ .Values.kubeletAccess.enabled }}
+
+Preferred workflow:
+
+  kubepulse doctor --telemetry-namespace {{ .Release.Namespace }}
+  kubepulse top --telemetry-namespace {{ .Release.Namespace }}
+  kubepulse recommend --window 24h --telemetry-namespace {{ .Release.Namespace }}
+  kubepulse waste --window 24h --telemetry-namespace {{ .Release.Namespace }}
+
+The operator needs get/list on ConfigMaps in {{ .Release.Namespace }}.
+Offline snapshot import/export remains available.
