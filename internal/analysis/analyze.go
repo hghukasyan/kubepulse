@@ -34,31 +34,35 @@ func DefaultOptions() Options {
 }
 
 type Result struct {
-	Key              timeseries.Key
-	CPU              timeseries.Summary
-	Memory           timeseries.Summary
-	SampleCount      int
-	Window           time.Duration
-	Fresh            bool
-	Resets           int
-	Gaps             int
-	Restarted        bool
-	ThrottleRatio    *float64
-	Throttled        bool
-	OOM              bool
-	MemoryPressure   bool
-	CPUPressure      bool
-	IOPressure       bool
-	HasThrottleData  bool
-	HasMemoryEvents  bool
-	HasPSI           bool
-	LastRestartCount int32
-	OOMKilledStatus  bool
-	Classifications  []model.Classification
-	Insufficient     bool
-	Reasons          []string
-	Coverage         float64
-	RequestedWindow  time.Duration
+	Key               timeseries.Key
+	CPU               timeseries.Summary
+	Memory            timeseries.Summary
+	SampleCount       int
+	Window            time.Duration
+	Fresh             bool
+	Resets            int
+	Gaps              int
+	Restarted         bool
+	ThrottleRatio     *float64
+	Throttled         bool
+	OOM               bool
+	MemoryPressure    bool
+	CPUPressure       bool
+	IOPressure        bool
+	HasThrottleData   bool
+	HasMemoryEvents   bool
+	HasPSI            bool
+	HasScheduler      bool
+	Scheduler         model.SchedulerStats
+	SchedulerPressure bool
+	SchedulerHealthy  bool
+	LastRestartCount  int32
+	OOMKilledStatus   bool
+	Classifications   []model.Classification
+	Insufficient      bool
+	Reasons           []string
+	Coverage          float64
+	RequestedWindow   time.Duration
 }
 
 func Analyze(series *timeseries.Series, spec model.ContainerSpec, status model.ContainerStatus, opts Options) Result {
@@ -133,6 +137,22 @@ func Analyze(series *timeseries.Series, spec model.ContainerSpec, status model.C
 			r.IOPressure = true
 		}
 	}
+	if series.Scheduler != nil && series.Scheduler.Available() {
+		r.HasScheduler = true
+		r.Scheduler = *series.Scheduler
+		minEvents := uint64(20)
+		if r.Scheduler.WaitEvents != nil && *r.Scheduler.WaitEvents >= minEvents && r.Scheduler.WaitP99 != nil {
+			if *r.Scheduler.WaitP99 >= 5_000_000 {
+				r.SchedulerPressure = true
+			}
+			if *r.Scheduler.WaitP99 < 1_000_000 {
+				r.SchedulerHealthy = true
+			}
+		}
+	} else if last.Scheduler != nil && last.Scheduler.Available() {
+		r.HasScheduler = true
+		r.Scheduler = *last.Scheduler
+	}
 	if spec.Resources.Limits.MemoryBytes != nil && r.Memory.Count > 0 {
 		limit := float64(*spec.Resources.Limits.MemoryBytes)
 		if r.Memory.P99 >= 0.90*limit || r.Memory.Max >= 0.95*limit {
@@ -199,7 +219,7 @@ func classify(r Result, spec model.ContainerSpec) []model.Classification {
 	if r.CPU.Count > 0 && r.CPU.P95 < 10 && r.Memory.P95 < 32*1024*1024 && !r.Throttled {
 		out = append(out, model.ClassIdle)
 	}
-	if r.Throttled || r.CPUPressure {
+	if r.Throttled || r.CPUPressure || r.SchedulerPressure {
 		out = append(out, model.ClassCPUBound, model.ClassLatencySensitive)
 	}
 	if r.MemoryPressure || r.OOM {
@@ -214,7 +234,7 @@ func classify(r Result, spec model.ContainerSpec) []model.Classification {
 	if r.Throttled || r.OOM || r.MemoryPressure {
 		out = append(out, model.ClassUnderprovisioned)
 	}
-	if reqCPU != nil && r.CPU.Count > 0 && !r.Throttled && !r.CPUPressure {
+	if reqCPU != nil && r.CPU.Count > 0 && !r.Throttled && !r.CPUPressure && !r.SchedulerPressure {
 		if r.CPU.P95 < 0.40*float64(*reqCPU) && r.CPU.Max < 0.70*float64(*reqCPU) && r.CPU.Mean < 0.50*float64(*reqCPU) {
 			out = append(out, model.ClassOverprovisioned)
 		}

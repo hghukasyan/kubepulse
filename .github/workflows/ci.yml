@@ -48,6 +48,14 @@ jobs:
         run: go test ./...
       - name: Native Linux AMD64 cgroup runtime
         run: go test ./internal/collector/cgroup ./internal/history ./internal/selfmetrics -count=1 -v
+      - name: Native Linux AMD64 eBPF runtime
+        run: |
+          if [[ ! -f /sys/kernel/btf/vmlinux ]]; then
+            echo "BLOCKED: BTF missing"
+            exit 1
+          fi
+          sudo apt-get update && sudo apt-get install -y bpftool linux-tools-common linux-tools-"$(uname -r)" || true
+          sudo -E env PATH="$PATH" KUBEPULSE_EBPF_TEST_AUTHORIZED=disposable bash scripts/ebpf-runtime.sh
       - name: Native Linux AMD64 benchmarks
         run: go test -bench='BenchmarkIngest|BenchmarkRecommendBatch1000|BenchmarkAnalyzeSnapshot1000|BenchmarkHistoryCompact100|BenchmarkSnapshotSerialize|BenchmarkIngestConcurrent1000|BenchmarkIngestSteadyRealistic1000|BenchmarkSoakIngestChurn' -benchmem -count=1 ./benchmarks
 
@@ -67,6 +75,14 @@ jobs:
         run: go test ./...
       - name: Native Linux ARM64 cgroup runtime
         run: go test ./internal/collector/cgroup ./internal/history ./internal/selfmetrics -count=1 -v
+      - name: Native Linux ARM64 eBPF runtime
+        run: |
+          if [[ ! -f /sys/kernel/btf/vmlinux ]]; then
+            echo "BLOCKED: BTF missing"
+            exit 1
+          fi
+          sudo apt-get update && sudo apt-get install -y bpftool linux-tools-common linux-tools-"$(uname -r)" || true
+          sudo -E env PATH="$PATH" KUBEPULSE_EBPF_TEST_AUTHORIZED=disposable bash scripts/ebpf-runtime.sh
       - name: Native Linux ARM64 benchmarks
         run: go test -bench='BenchmarkIngest|BenchmarkRecommendBatch1000|BenchmarkAnalyzeSnapshot1000|BenchmarkHistoryCompact100|BenchmarkSnapshotSerialize|BenchmarkIngestConcurrent1000|BenchmarkIngestSteadyRealistic1000|BenchmarkSoakIngestChurn' -benchmem -count=1 ./benchmarks
 
@@ -82,6 +98,18 @@ jobs:
           if grep -E 'resources:.*nodes/proxy|"nodes/proxy"' /tmp/kubepulse.yaml; then exit 1; fi
           if grep -E 'pods/exec|secrets' /tmp/kubepulse.yaml; then exit 1; fi
           if grep -E 'kind: Deployment' /tmp/kubepulse.yaml; then exit 1; fi
+          if grep -E 'enable-ebpf|CAP_BPF|\"BPF\"' /tmp/kubepulse.yaml; then exit 1; fi
+          if grep -E -- '--enable-ebpf|privileged: true|hostPID: true|Unconfined' /tmp/kubepulse.yaml; then exit 1; fi
+          helm template kubepulse deploy/helm/kubepulse --set agent.ebpf.enabled=true >/tmp/kubepulse-ebpf.yaml
+          grep -q -- '--enable-ebpf' /tmp/kubepulse-ebpf.yaml
+          if grep -E 'Unconfined|privileged: true|hostPID: true' /tmp/kubepulse-ebpf.yaml; then exit 1; fi
+          if helm template kubepulse deploy/helm/kubepulse --set agent.ebpf.enabled=true --set agent.ebpf.seccompProfile=Unconfined >/tmp/kubepulse-ebpf-unconfined.yaml; then
+            echo "Unconfined seccomp must require explicit opt-in"
+            exit 1
+          fi
+          helm template kubepulse deploy/helm/kubepulse --set agent.ebpf.enabled=true --set agent.ebpf.seccompProfile=Unconfined --set agent.ebpf.allowUnconfinedSeccomp=true >/tmp/kubepulse-ebpf-unconfined.yaml
+          grep -q 'Unconfined' /tmp/kubepulse-ebpf-unconfined.yaml
+          if grep -E 'privileged: true|hostPID: true' /tmp/kubepulse-ebpf-unconfined.yaml; then exit 1; fi
 
   multiarch:
     runs-on: ubuntu-latest
@@ -152,3 +180,47 @@ jobs:
           go test ./tests/integration ./tests/e2e ./internal/rbac ./internal/telemetry -count=1
           go build -o bin/kubepulse ./cmd/kubepulse
           bash scripts/e2e-kind.sh
+
+  bpf-compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y clang llvm libbpf-dev
+      - name: Compile BPF objects
+        run: |
+          go generate ./internal/collector/ebpf
+          test -f internal/collector/ebpf/scheduler_x86_bpfel.o
+          test -f internal/collector/ebpf/scheduler_arm64_bpfel.o
+          git diff --exit-code -- internal/collector/ebpf/scheduler_x86_bpfel.go internal/collector/ebpf/scheduler_arm64_bpfel.go internal/collector/ebpf/scheduler_x86_bpfel.o internal/collector/ebpf/scheduler_arm64_bpfel.o
+
+  kind-ebpf:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - uses: azure/setup-helm@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: kubepulse-ci-ebpf
+      - name: Optional eBPF disposable Kind E2E
+        run: |
+          if [[ ! -f /sys/kernel/btf/vmlinux ]]; then
+            echo "BLOCKED: BTF missing"
+            exit 1
+          fi
+          docker build -t kubepulse/agent:0.1.0-preview .
+          kind load docker-image kubepulse/agent:0.1.0-preview --name kubepulse-ci-ebpf
+          mkdir -p "${RUNNER_TEMP}/kubepulse-e2e-ebpf"
+          kind get kubeconfig --name kubepulse-ci-ebpf > "${RUNNER_TEMP}/kubepulse-e2e-ebpf/config"
+          export KUBECONFIG="${RUNNER_TEMP}/kubepulse-e2e-ebpf/config"
+          export KUBEPULSE_E2E_AUTHORIZED=disposable
+          export KUBEPULSE_E2E_KUBECONFIG="${KUBECONFIG}"
+          export KUBEPULSE_E2E_CONTEXT=kind-kubepulse-ci-ebpf
+          test "${KUBECONFIG}" != "${HOME}/.kube/config"
+          bash scripts/ebpf-kind-e2e.sh

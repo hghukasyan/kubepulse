@@ -476,7 +476,8 @@ func synthesizeDemoSamples() []model.ContainerSample {
 					WorkingSetBytes: ptrU(ws),
 					CurrentBytes:    ptrU(ws + 20*1024*1024),
 				},
-				Sources: []model.MetricSource{model.SourceDemo},
+				Scheduler: demoScheduler(p.pod, i),
+				Sources:   []model.MetricSource{model.SourceDemo},
 			}
 			out = append(out, sample)
 		}
@@ -485,6 +486,35 @@ func synthesizeDemoSamples() []model.ContainerSample {
 }
 
 func ptrU(v uint64) *uint64 { return &v }
+
+func demoScheduler(pod string, i int) *model.SchedulerStats {
+	// Synthetic values used only by labeled demo mode.
+	var p99 uint64
+	events := uint64(80 + i*10)
+	switch pod {
+	case "backend-api-1":
+		p99 = 400_000
+	case "payments-1":
+		p99 = 12_400_000
+	default:
+		p99 = 800_000
+	}
+	hist := make([]uint64, model.SchedulerHistSlots)
+	slot := model.SchedulerSlot(p99)
+	hist[slot] = events
+	st := model.SchedulerStats{
+		WaitEvents:          model.Uint64Ptr(events),
+		WaitTotalNs:         model.Uint64Ptr(events * p99 / 2),
+		WaitMaxNs:           model.Uint64Ptr(p99),
+		WaitHistogram:       hist,
+		UnmatchedEvents:     model.Uint64Ptr(0),
+		DroppedEvents:       model.Uint64Ptr(0),
+		MapCapacity:         model.Uint64Ptr(32768),
+		ObservationCoverage: model.Float64Ptr(1),
+	}
+	model.ApplySchedulerPercentiles(&st)
+	return &st
+}
 
 func FilterInspect(res *Result, kind, name, namespace string) *Result {
 	kind = strings.ToLower(kind)

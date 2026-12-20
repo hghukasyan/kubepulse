@@ -32,7 +32,8 @@ func Doctor(ctx context.Context, cfg config.Config, clients *kcollect.Clients) m
 	} else {
 		add("psi", runtime.GOOS != "linux", "PSI not available on this host", true)
 	}
-	add("ebpf", true, feat.EBPFDetail+"; "+ebpf.Status(), false)
+	featEBPF := ebpf.DetectFeatures()
+	add("ebpf", true, feat.EBPFDetail+"; "+ebpf.Status()+"; "+featEBPF.Detail, !featEBPF.Supported && featEBPF.Linux)
 
 	if cfg.Demo {
 		add("demo", true, "demo mode uses labeled synthetic fixtures", false)

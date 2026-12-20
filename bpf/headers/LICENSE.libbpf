@@ -1,0 +1,10 @@
+libbpf headers vendored from the upstream libbpf project.
+
+SPDX-License-Identifier: (LGPL-2.1 OR BSD-2-Clause)
+
+KubePulse uses these headers under the BSD-2-Clause option for BPF program
+compilation. The headers are not linked into the Go binaries.
+
+Upstream: https://github.com/libbpf/libbpf
+Copyright holders include Alexei Starovoitov, Facebook/Meta, Isovalent,
+Intel, and others as listed in the libbpf copyright file.

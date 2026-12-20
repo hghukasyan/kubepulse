@@ -8,9 +8,9 @@ Tagline: **Less waste. More performance.**
 
 ## Engines
 
-| Engine | Responsibility | Phase 1.2 status |
+| Engine | Responsibility | Status |
 | --- | --- | --- |
-| Sensor | Collect inventory and telemetry | Implemented |
+| Sensor | Collect inventory and telemetry | Implemented; optional eBPF scheduler telemetry |
 | Analysis | Aggregate, classify, score evidence | Implemented |
 | Recommendation | Produce explainable rightsizing advice | Implemented |
 | Optimization | Placement, consolidation, mutation | Interfaces only |
@@ -26,7 +26,7 @@ requires explicit opt-in.
    verification. `nodes/proxy` is not used.
 
 2. **Node agent (`kubepulse-agent`)**  
-   Reads cgroup v2 and PSI. Writes versioned snapshots and bounded history
+   Reads cgroup v2 and PSI. Optional eBPF scheduler histograms can be enabled with `--enable-ebpf`. Writes versioned snapshots and bounded history
    on the node. Publishes a compact summary on a separate interval to a
    ConfigMap in the release namespace. Exposes health and process metrics only.
 
@@ -62,5 +62,6 @@ optional kubelet┘
 - [Security](security.md)
 - [Telemetry transport](../decisions/0012-telemetry-transport.md)
 - [Phase 1.2 review](phase-1.2-review.md)
+- [Optional eBPF scheduler telemetry](ebpf-scheduler.md)
 - [Phase 1.2 acceptance](phase-1.2-acceptance.md)
 - [Architecture decision records](../decisions/)

@@ -173,6 +173,7 @@ func recommendCPU(in Input, opts Options) (*int64, []model.Observation, []string
 	} else {
 		obs = append(obs, model.Observation{Code: "cpu-throttling-unknown", Message: "CPU throttling counters were not available"})
 	}
+	obs = append(obs, schedulerObservations(a)...)
 
 	ref := math.Max(a.CPU.P95, 0.5*a.CPU.Max)
 	bursty := analysis.HasClass(a.Classifications, model.ClassBursty)
@@ -182,7 +183,7 @@ func recommendCPU(in Input, opts Options) (*int64, []model.Observation, []string
 	}
 
 	current := in.Spec.Resources.Requests.CPUMillis
-	if a.Throttled || a.CPUPressure {
+	if a.Throttled || a.CPUPressure || schedulerWarrantsIncrease(a, in.Spec) {
 		target := int64(math.Ceil(math.Max(ref*opts.CPUHeadroom, a.CPU.Max*1.10)))
 		if current != nil {
 			raised := int64(math.Ceil(float64(*current) * 1.25))
@@ -197,9 +198,25 @@ func recommendCPU(in Input, opts Options) (*int64, []model.Observation, []string
 			}
 		}
 		target = quantity.Clamp(target, opts.CPUFloorMillis, math.MaxInt64/4)
-		risks = append(risks, "CPU throttling or pressure indicates the current allocation is tight")
-		obs = append(obs, model.Observation{Code: "cpu-increase", Message: "increasing CPU to cover throttling or pressure"})
+		switch {
+		case a.Throttled:
+			risks = append(risks, "CPU throttling indicates the current allocation is tight")
+			obs = append(obs, model.Observation{Code: "cpu-increase", Message: "increasing CPU request to cover CFS quota throttling"})
+		case a.CPUPressure:
+			risks = append(risks, "CPU PSI pressure indicates the current allocation is tight")
+			obs = append(obs, model.Observation{Code: "cpu-increase", Message: "increasing CPU request to cover observed CPU pressure"})
+		default:
+			risks = append(risks, "elevated scheduler latency with high CPU usage is supporting evidence of contention or an insufficient request")
+			obs = append(obs, model.Observation{Code: "cpu-increase", Message: "increasing CPU request because usage and scheduler wait are both elevated; kernel latency is not application SLO proof"})
+		}
 		return &target, obs, risks, ""
+	}
+	if a.SchedulerPressure {
+		obs = append(obs, model.Observation{
+			Code:    "scheduler-contention",
+			Message: "scheduler wait is elevated while CPU usage is not high; this may be noisy-neighbor contention and is not sufficient by itself to raise CPU limits",
+		})
+		risks = append(risks, "scheduler latency may reflect node contention rather than this container's CPU request")
 	}
 
 	if current == nil {
@@ -224,6 +241,9 @@ func recommendCPU(in Input, opts Options) (*int64, []model.Observation, []string
 	}
 	if !a.HasThrottleData {
 		return nil, obs, append(risks, "refusing CPU downsize without throttling evidence"), "CPU throttling data is required before reducing CPU"
+	}
+	if a.SchedulerPressure {
+		return nil, obs, append(risks, "refusing CPU downsize while scheduler wait is elevated"), "scheduler latency indicates CPU contention or delay"
 	}
 	if bursty && a.CPU.Max > 0.50*float64(*current) {
 		return nil, obs, risks, "bursty peaks are too close to the current request"
@@ -296,6 +316,47 @@ func recommendMemory(in Input, opts Options) (*int64, []model.Observation, []str
 	}
 	obs = append(obs, model.Observation{Code: "memory-downsize", Message: "working-set peaks leave headroom under the current memory request"})
 	return &target, obs, risks, ""
+}
+
+func schedulerObservations(a analysis.Result) []model.Observation {
+	if !a.HasScheduler || a.Scheduler.WaitEvents == nil {
+		return []model.Observation{{
+			Code:    "scheduler-unavailable",
+			Message: "kernel scheduler latency was unavailable; recommendations use cgroup CPU, throttling, and PSI only",
+		}}
+	}
+	p99 := "unknown"
+	if a.Scheduler.WaitP99 != nil {
+		p99 = fmt.Sprintf("%.3fms", float64(*a.Scheduler.WaitP99)/1e6)
+	}
+	coverage := "unknown"
+	if a.Scheduler.ObservationCoverage != nil {
+		coverage = fmt.Sprintf("%.0f%%", *a.Scheduler.ObservationCoverage*100)
+	}
+	unmatched := uint64(0)
+	if a.Scheduler.UnmatchedEvents != nil {
+		unmatched = *a.Scheduler.UnmatchedEvents
+	}
+	dropped := uint64(0)
+	if a.Scheduler.DroppedEvents != nil {
+		dropped = *a.Scheduler.DroppedEvents
+	}
+	return []model.Observation{{
+		Code: "scheduler-wait",
+		Message: fmt.Sprintf("scheduler runnable wait p99=%s events=%d unmatched=%d dropped=%d coverage=%s; percentiles are log2 histogram estimates and are not application request latency",
+			p99, *a.Scheduler.WaitEvents, unmatched, dropped, coverage),
+	}}
+}
+
+func schedulerWarrantsIncrease(a analysis.Result, spec model.ContainerSpec) bool {
+	if !a.SchedulerPressure || a.Throttled {
+		return false
+	}
+	req := spec.Resources.Requests.CPUMillis
+	if req == nil || a.CPU.Count == 0 {
+		return false
+	}
+	return a.CPU.P95 >= 0.70*float64(*req) || a.CPU.Max >= 0.90*float64(*req)
 }
 
 func recommendCPULimit(in Input, recRequest *int64) *int64 {

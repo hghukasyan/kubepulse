@@ -33,6 +33,7 @@ type Series struct {
 	Gaps         int
 	OutOfOrder   int
 	Duplicates   int
+	Scheduler    *model.SchedulerStats
 }
 
 func (s *Series) Window() time.Duration {
@@ -80,6 +81,7 @@ func (s *Store) Add(sample model.ContainerSample) {
 			Count:        1,
 			RestartCount: sample.RestartCount,
 			RestartID:    sample.RestartID,
+			Scheduler:    model.MergeSchedulerStats(nil, sample.Scheduler),
 		}
 		s.series[key] = ser
 		return
@@ -106,8 +108,10 @@ func (s *Store) Add(sample model.ContainerSample) {
 		ser.CPUMillis.Push(Point{T: sample.Timestamp, Reset: true})
 		ser.MemoryBytes.Push(Point{T: sample.Timestamp, Reset: true})
 		ser.First = sample
+		ser.Scheduler = model.MergeSchedulerStats(nil, sample.Scheduler)
 	} else {
 		s.appendRates(ser, ser.Last, sample)
+		ser.Scheduler = model.MergeSchedulerStats(ser.Scheduler, sample.Scheduler)
 	}
 	ser.RestartCount = sample.RestartCount
 	ser.RestartID = sample.RestartID
