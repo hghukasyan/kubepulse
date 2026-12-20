@@ -1,0 +1,6 @@
+apiVersion: v2
+name: kubepulse
+description: KubePulse node agent with read-only cgroup access and namespace-scoped telemetry publishing
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

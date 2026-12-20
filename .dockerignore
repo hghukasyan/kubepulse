@@ -1,0 +1,6 @@
+.git
+bin
+dist
+.tmp-cgroup-soak
+**/*_test.go
+docs

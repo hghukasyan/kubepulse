@@ -1,0 +1,12 @@
+# Optional profile. Bind this only when kubelet telemetry is explicitly enabled.
+# nodes/stats and nodes/metrics are the least-privilege kubelet permissions.
+# nodes/proxy is intentionally omitted: GET on nodes/proxy can authorize
+# non-read-only kubelet APIs, including exec.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubepulse-kubelet-read
+rules:
+  - apiGroups: [""]
+    resources: ["nodes/stats", "nodes/metrics"]
+    verbs: ["get"]

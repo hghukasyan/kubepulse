@@ -1,0 +1,6 @@
+# recorded anonymized cadvisor excerpt
+container_cpu_cfs_periods_total{container="app",id="/kubepods/pod",image="app",name="abc",namespace="prod",pod="api-1"} 200 1
+container_cpu_cfs_throttled_periods_total{container="app",id="/kubepods/pod",image="app",name="abc",namespace="prod",pod="api-1"} 18 1
+container_cpu_cfs_throttled_seconds_total{container="app",id="/kubepods/pod",image="app",name="abc",namespace="prod",pod="api-1"} 0.42 1
+container_memory_working_set_bytes{container="app",id="/kubepods/pod",image="app",name="abc",namespace="prod",pod="api-1"} 2.5165824e+08 1
+container_oom_events_total{container="app",id="/kubepods/pod",image="app",name="abc",namespace="prod",pod="api-1"} 0 1
