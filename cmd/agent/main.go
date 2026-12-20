@@ -188,6 +188,7 @@ func main() {
 			}
 			s := sampleFromCgroup(now, *clusterID, *nodeName, cg, raw)
 			attachScheduler(&s, cg.Path, cgroupIDs[cg.Path], sched, schedSnap)
+			snap.Samples = append(snap.Samples, s)
 			if hist != nil {
 				_ = hist.Append(model.ContainerSample{
 					Timestamp:   now,
