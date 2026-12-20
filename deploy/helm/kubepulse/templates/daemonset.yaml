@@ -22,7 +22,25 @@ spec:
         runAsGroup: 65532
         fsGroup: 65532
         seccompProfile:
+          {{- if .Values.agent.ebpf.enabled }}
+          {{- $profile := .Values.agent.ebpf.seccompProfile | default "RuntimeDefault" }}
+          {{- if eq $profile "Unconfined" }}
+          {{- if not .Values.agent.ebpf.allowUnconfinedSeccomp }}
+          {{- fail "Unconfined seccomp requires agent.ebpf.allowUnconfinedSeccomp=true" }}
+          {{- end }}
+          type: Unconfined
+          {{- else if eq $profile "Localhost" }}
+          {{- if not .Values.agent.ebpf.seccompLocalhostProfile }}
+          {{- fail "Localhost seccomp requires agent.ebpf.seccompLocalhostProfile" }}
+          {{- end }}
+          type: Localhost
+          localhostProfile: {{ .Values.agent.ebpf.seccompLocalhostProfile | quote }}
+          {{- else }}
           type: RuntimeDefault
+          {{- end }}
+          {{- else }}
+          type: RuntimeDefault
+          {{- end }}
       containers:
         - name: agent
           image: {{ .Values.agent.image }}
@@ -40,6 +58,9 @@ spec:
             - --telemetry-namespace={{ .Release.Namespace }}
             {{- if .Values.agent.clusterID }}
             - --cluster-id={{ .Values.agent.clusterID }}
+            {{- end }}
+            {{- if .Values.agent.ebpf.enabled }}
+            - --enable-ebpf
             {{- end }}
           env:
             - name: NODE_NAME
@@ -72,10 +93,21 @@ spec:
             runAsUser: 65532
             capabilities:
               drop: ["ALL"]
+              {{- if .Values.agent.ebpf.enabled }}
+              add: ["BPF", "PERFMON"]
+              {{- end }}
           volumeMounts:
             - name: cgroup
               mountPath: /host/sys/fs/cgroup
               readOnly: true
+            {{- if .Values.agent.ebpf.enabled }}
+            - name: btf
+              mountPath: /sys/kernel/btf
+              readOnly: true
+            - name: tracefs
+              mountPath: /sys/kernel/tracing
+              readOnly: true
+            {{- end }}
             - name: data
               mountPath: /var/lib/kubepulse
             - name: tmp
@@ -85,6 +117,16 @@ spec:
           hostPath:
             path: /sys/fs/cgroup
             type: Directory
+        {{- if .Values.agent.ebpf.enabled }}
+        - name: btf
+          hostPath:
+            path: /sys/kernel/btf
+            type: Directory
+        - name: tracefs
+          hostPath:
+            path: /sys/kernel/tracing
+            type: Directory
+        {{- end }}
         - name: data
           emptyDir:
             sizeLimit: {{ .Values.agent.history.maxBytes }}

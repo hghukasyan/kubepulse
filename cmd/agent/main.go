@@ -18,6 +18,7 @@ import (
 	"k8s.io/client-go/rest"
 
 	"github.com/kubepulse/kubepulse/internal/collector/cgroup"
+	"github.com/kubepulse/kubepulse/internal/collector/ebpf"
 	"github.com/kubepulse/kubepulse/internal/features"
 	"github.com/kubepulse/kubepulse/internal/history"
 	"github.com/kubepulse/kubepulse/internal/selfmetrics"
@@ -41,6 +42,7 @@ func main() {
 	healthAddr := flag.String("health-addr", "127.0.0.1:8081", "health and self-metrics listen address")
 	publish := flag.Bool("publish-configmap", false, "publish snapshots to a namespace-scoped ConfigMap")
 	telemetryNS := flag.String("telemetry-namespace", os.Getenv("KUBEPULSE_TELEMETRY_NAMESPACE"), "ConfigMap namespace")
+	enableEBPF := flag.Bool("enable-ebpf", false, "enable optional eBPF scheduler telemetry")
 	flag.Parse()
 
 	log := slog.New(slog.NewJSONHandler(os.Stderr, nil))
@@ -80,6 +82,19 @@ func main() {
 	}
 	if *clusterID == "" {
 		*clusterID = "unknown"
+	}
+
+	if *enableEBPF {
+		log.Info("eBPF requested", "effectiveCapabilities", ebpf.EffectiveCapabilities(), "required", ebpf.RequiredCapabilities())
+	}
+	sched, err := ebpf.Open(ebpf.Config{Enabled: *enableEBPF, ClusterID: *clusterID, Node: *nodeName})
+	if err != nil {
+		log.Warn("optional eBPF scheduler telemetry unavailable; continuing with cgroup v2 and PSI", "err", err, "detail", sched.Detail(), "effectiveCapabilities", ebpf.EffectiveCapabilities())
+	} else {
+		log.Info("scheduler collector", "enabled", sched.Enabled(), "detail", sched.Detail(), "effectiveCapabilities", ebpf.EffectiveCapabilities())
+	}
+	if sched != nil {
+		defer func() { _ = sched.Close() }()
 	}
 
 	var hist *history.Store
@@ -138,6 +153,30 @@ func main() {
 			CollectedAt:         now,
 			ObservationDuration: *interval,
 		}
+		var identities []ebpf.ContainerIdentity
+		cgroupIDs := map[string]uint64{}
+		for _, cg := range found {
+			cgid, idErr := ebpf.CgroupIDFromPath(cg.Path)
+			if idErr == nil {
+				cgroupIDs[cg.Path] = cgid
+			}
+			identities = append(identities, ebpf.ContainerIdentity{
+				CgroupID: cgid, Path: cg.Path, PodUID: cg.PodUID, ContainerID: cg.ContainerID,
+				RestartID: cg.ContainerID, ClusterID: *clusterID, Node: *nodeName,
+			})
+		}
+		var schedSnap ebpf.Snapshot
+		if sched != nil {
+			sched.SetIdentities(identities)
+			if snapShot, collectErr := sched.Collect(); collectErr != nil {
+				log.Warn("scheduler collection failed", "err", collectErr)
+				snap.Notes = append(snap.Notes, "scheduler telemetry collection failed: "+collectErr.Error())
+			} else {
+				schedSnap = snapShot
+				nodeStats := snapShot.Node
+				snap.Scheduler = &nodeStats
+			}
+		}
 		for _, cg := range found {
 			if cg.PodUID == "" {
 				continue
@@ -148,7 +187,7 @@ func main() {
 				continue
 			}
 			s := sampleFromCgroup(now, *clusterID, *nodeName, cg, raw)
-			snap.Samples = append(snap.Samples, s)
+			attachScheduler(&s, cg.Path, cgroupIDs[cg.Path], sched, schedSnap)
 			if hist != nil {
 				_ = hist.Append(model.ContainerSample{
 					Timestamp:   now,
@@ -163,6 +202,7 @@ func main() {
 					CPUPSI:      s.CPUPSI,
 					MemoryPSI:   s.MemoryPSI,
 					IOPSI:       s.IOPSI,
+					Scheduler:   s.Scheduler,
 					Sources:     s.Sources,
 					Quality:     s.Quality,
 				})
@@ -312,6 +352,46 @@ func sampleFromCgroup(now time.Time, clusterID, node string, cg cgroup.Container
 		s.Quality.Unavailable = append(s.Quality.Unavailable, "psi")
 	}
 	return s
+}
+
+func attachScheduler(s *model.AgentSample, path string, cgroupID uint64, sched *ebpf.Collector, snap ebpf.Snapshot) {
+	if s == nil {
+		return
+	}
+	if sched == nil || !sched.Enabled() || !snap.Node.Enabled {
+		s.Quality.Unavailable = append(s.Quality.Unavailable, "scheduler")
+		return
+	}
+	if cgroupID == 0 {
+		s.Quality.Unavailable = append(s.Quality.Unavailable, "scheduler")
+		s.Quality.Missing = append(s.Quality.Missing, "cgroup-id")
+		return
+	}
+	stats, ok := ebpf.MergeCgroupTree(path, snap.ByCgroup)
+	if !ok {
+		stats, ok = snap.ByCgroup[cgroupID]
+	}
+	if !ok {
+		zero := model.SchedulerStats{
+			WaitEvents:          model.Uint64Ptr(0),
+			WaitTotalNs:         model.Uint64Ptr(0),
+			WaitMaxNs:           model.Uint64Ptr(0),
+			WaitHistogram:       make([]uint64, model.SchedulerHistSlots),
+			UnmatchedEvents:     model.Uint64Ptr(snap.Node.UnmatchedEvents),
+			DroppedEvents:       model.Uint64Ptr(snap.Node.DroppedEvents),
+			MapCapacity:         model.Uint64Ptr(snap.Node.MapCapacity),
+			ObservationCoverage: model.Float64Ptr(snap.Node.ObservationCoverage),
+			MissingEvents:       model.Uint64Ptr(snap.Node.MissingEvents),
+		}
+		s.Scheduler = &zero
+		s.Sources = append(s.Sources, model.SourceEBPF)
+		s.Quality.HistogramEstimate = true
+		return
+	}
+	cp := stats
+	s.Scheduler = &cp
+	s.Sources = append(s.Sources, model.SourceEBPF)
+	s.Quality.HistogramEstimate = true
 }
 
 func contains(in []string, v string) bool {

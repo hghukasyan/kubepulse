@@ -17,6 +17,11 @@ agent:
       cpu: 100m
       memory: 128Mi
   healthAddr: 0.0.0.0:8081
+  ebpf:
+    enabled: false
+    seccompProfile: RuntimeDefault
+    seccompLocalhostProfile: ""
+    allowUnconfinedSeccomp: false
 telemetry:
   mode: auto
   namespace: ""

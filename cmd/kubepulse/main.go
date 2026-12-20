@@ -151,11 +151,11 @@ func cmdScan(cfg *config.Config) *cobra.Command {
 }
 
 func cmdTop(cfg *config.Config) *cobra.Command {
-	c := *cfg
 	return &cobra.Command{
 		Use:   "top",
 		Short: "Show current usage against requests",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			c := *cfg
 			if c.Duration == config.Default().Duration {
 				c.Duration = 0
 			}
@@ -163,7 +163,7 @@ func cmdTop(cfg *config.Config) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return printTop(cfg, res)
+			return printTop(&c, res)
 		},
 	}
 }
@@ -189,6 +189,7 @@ func cmdInspect(cfg *config.Config) *cobra.Command {
 				return p.JSON(filtered)
 			}
 			_, _ = fmt.Fprintf(p.W, "%s/%s\n", kind, name)
+			printInspectScheduler(p, filtered)
 			return p.Recommendations(filtered.Recommendations)
 		},
 	}
@@ -319,16 +320,16 @@ func printTop(cfg *config.Config, res *scan.Result) error {
 	if res.Demo {
 		_, _ = fmt.Fprintln(p.W, "DEMO MODE: synthetic fixtures, not live cluster measurements")
 	}
-	_, _ = fmt.Fprintf(p.W, "%-28s %-16s %8s %8s %10s %10s\n", "POD", "CONTAINER", "CPU", "CPU REQ", "MEMORY", "MEM REQ")
+	_, _ = fmt.Fprintf(p.W, "%-20s %-12s %8s %10s %10s %s\n", "WORKLOAD", "CONTAINER", "CPU REQ", "RUNQ P99", "THROTTLED", "STATUS")
 	storeLatest := latestUsage(res)
 	for _, row := range storeLatest {
-		_, _ = fmt.Fprintf(p.W, "%-28s %-16s %8s %8s %10s %10s\n", row.pod, row.container, row.cpu, row.cpuReq, row.mem, row.memReq)
+		_, _ = fmt.Fprintf(p.W, "%-20s %-12s %8s %10s %10s %s\n", row.pod, row.container, row.cpuReq, row.runq, row.throttled, row.status)
 	}
 	return nil
 }
 
 type topRow struct {
-	pod, container, cpu, cpuReq, mem, memReq string
+	pod, container, cpuReq, runq, throttled, status string
 }
 
 func latestUsage(res *scan.Result) []topRow {
@@ -348,22 +349,79 @@ func latestUsage(res *scan.Result) []topRow {
 	var rows []topRow
 	for key, s := range latest {
 		spec := req[key]
-		cpu := "-"
-		if s.CPU.UsageNanoCores != nil {
-			cpu = quantity.FormatCPU(int64(*s.CPU.UsageNanoCores / 1_000_000))
-		}
-		mem := "-"
-		if s.Memory.WorkingSetBytes != nil {
-			mem = quantity.FormatMemory(int64(*s.Memory.WorkingSetBytes))
-		}
-		cpuReq, memReq := "-", "-"
+		cpuReq := "-"
 		if spec.Resources.Requests.CPUMillis != nil {
 			cpuReq = quantity.FormatCPU(*spec.Resources.Requests.CPUMillis)
 		}
-		if spec.Resources.Requests.MemoryBytes != nil {
-			memReq = quantity.FormatMemory(*spec.Resources.Requests.MemoryBytes)
+		runq := "-"
+		status := "UNKNOWN"
+		if s.Scheduler != nil && s.Scheduler.WaitP99 != nil {
+			runq = formatRunq(*s.Scheduler.WaitP99)
+			switch {
+			case *s.Scheduler.WaitP99 >= 5_000_000:
+				status = "CPU PRESSURE"
+			case *s.Scheduler.WaitP99 < 1_000_000:
+				status = "HEALTHY"
+			default:
+				status = "WATCH"
+			}
+		} else if s.Quality.Unavailable != nil {
+			status = "NO RUNQ"
 		}
-		rows = append(rows, topRow{pod: s.Pod, container: s.Container, cpu: cpu, cpuReq: cpuReq, mem: mem, memReq: memReq})
+		throttled := "-"
+		if s.CPU.NrPeriods != nil && s.CPU.NrThrottled != nil && *s.CPU.NrPeriods > 0 {
+			throttled = fmt.Sprintf("%.0f%%", 100*float64(*s.CPU.NrThrottled)/float64(*s.CPU.NrPeriods))
+		}
+		rows = append(rows, topRow{pod: s.Pod, container: s.Container, cpuReq: cpuReq, runq: runq, throttled: throttled, status: status})
 	}
 	return rows
+}
+
+func formatRunq(ns uint64) string {
+	if ns >= 1_000_000 {
+		return fmt.Sprintf("%.1fms", float64(ns)/1e6)
+	}
+	if ns >= 1_000 {
+		return fmt.Sprintf("%.1fus", float64(ns)/1e3)
+	}
+	return fmt.Sprintf("%dns", ns)
+}
+
+func printInspectScheduler(p *output.Printer, res *scan.Result) {
+	if res == nil {
+		return
+	}
+	latest := map[string]model.ContainerSample{}
+	for _, s := range res.Snapshot.Samples {
+		key := s.Namespace + "/" + s.Pod + "/" + s.Container
+		if prev, ok := latest[key]; !ok || s.Timestamp.After(prev.Timestamp) {
+			latest[key] = s
+		}
+	}
+	for _, s := range latest {
+		if s.Scheduler == nil || s.Scheduler.WaitEvents == nil {
+			_, _ = fmt.Fprintf(p.W, "scheduler %s/%s: unavailable\n", s.Pod, s.Container)
+			continue
+		}
+		p99 := "-"
+		if s.Scheduler.WaitP99 != nil {
+			p99 = formatRunq(*s.Scheduler.WaitP99)
+		}
+		_, _ = fmt.Fprintf(p.W, "scheduler %s/%s: events=%d p99=%s unmatched=%v dropped=%v coverage=%v\n",
+			s.Pod, s.Container, *s.Scheduler.WaitEvents, p99, ptrU64(s.Scheduler.UnmatchedEvents), ptrU64(s.Scheduler.DroppedEvents), ptrF64(s.Scheduler.ObservationCoverage))
+	}
+}
+
+func ptrU64(v *uint64) any {
+	if v == nil {
+		return "-"
+	}
+	return *v
+}
+
+func ptrF64(v *float64) any {
+	if v == nil {
+		return "-"
+	}
+	return fmt.Sprintf("%.2f", *v)
 }

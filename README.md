@@ -8,7 +8,7 @@ It does not require Prometheus, Grafana, a database, or a SaaS backend.
 
 ## Status
 
-Phase 1.2 preview: Helm install, ConfigMap telemetry retrieval, peak-preserving history, and packaging. No cluster mutation. No eBPF programs are loaded.
+Phase 2 preview: optional eBPF scheduler telemetry can be enabled explicitly. Default installs still load no BPF programs and perform no cluster mutation.
 
 ## Quick start
 

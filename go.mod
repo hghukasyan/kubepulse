@@ -3,6 +3,7 @@ module github.com/kubepulse/kubepulse
 go 1.27.0
 
 require (
+	github.com/cilium/ebpf v0.20.0
 	github.com/spf13/cobra v1.10.2
 	k8s.io/api v0.38.0
 	k8s.io/apimachinery v0.38.0

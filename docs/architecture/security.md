@@ -45,7 +45,18 @@ The default ClusterRole, when used, does **not** grant:
 - Linux ARM64 runtime verification confirmed cgroup v2 files were readable
   as non-root in the local Linux VM and that the agent could write snapshots
 - some nodes may still restrict cgroup files; that case is unverified
-- no eBPF load
+- no eBPF load unless the optional `--enable-ebpf` profile is explicitly enabled
+- optional eBPF adds `CAP_BPF` and `CAP_PERFMON` only; it does not add
+  privileged mode, host PID, or `CAP_SYS_ADMIN`
+- default and eBPF-without-opt-in installs keep RuntimeDefault seccomp
+- Unconfined seccomp requires `agent.ebpf.allowUnconfinedSeccomp=true`
+- a restricted Localhost profile is provided at `deploy/seccomp/kubepulse-ebpf.json`
+  and must be installed on the node before use
+- declared Kubernetes capabilities do not guarantee BPF load; the agent logs
+  effective `CapEff` and falls back if load or attach fails
+- scheduler tracing is host-wide: attached programs observe runnable
+  transitions for all tasks on the node, which is a host visibility and
+  trust boundary
 - health and process metrics only; no unauthenticated telemetry API
 - ConfigMap writes stay in the release namespace
 - payload budget is enforced before API requests

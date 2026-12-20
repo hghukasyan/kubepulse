@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"time"
@@ -62,31 +63,37 @@ func DefaultConfig(dir string) Config {
 // Compact retains counters and peak memory needed to rebuild a window
 // without keeping high-resolution raw samples indefinitely.
 type Compact struct {
-	Timestamp         time.Time            `json:"timestamp"`
-	UsageUsec         *uint64              `json:"usageUsec,omitempty"`
-	WorkingSet        *uint64              `json:"workingSet,omitempty"`
-	MaxWorkingSet     *uint64              `json:"maxWorkingSet,omitempty"`
-	NrPeriods         *uint64              `json:"nrPeriods,omitempty"`
-	NrThrottled       *uint64              `json:"nrThrottled,omitempty"`
-	ThrottledUsec     *uint64              `json:"throttledUsec,omitempty"`
-	OOMKillEvents     *uint64              `json:"oomKillEvents,omitempty"`
-	RestartCount      int32                `json:"restartCount"`
-	RestartID         string               `json:"restartID,omitempty"`
-	Namespace         string               `json:"namespace"`
-	Pod               string               `json:"pod"`
-	Container         string               `json:"container"`
-	PodUID            string               `json:"podUID,omitempty"`
-	ContainerID       string               `json:"containerID,omitempty"`
-	ClusterID         string               `json:"clusterID,omitempty"`
-	CPUHist           [8]uint32            `json:"cpuHist,omitempty"`
-	MemHist           [8]uint32            `json:"memHist,omitempty"`
-	PeakCPUMillicores *float64             `json:"peakCPUMillicores,omitempty"`
-	MaxCPUPSIAvg60    *float64             `json:"maxCPUPSIAvg60,omitempty"`
-	MaxMemoryPSIAvg60 *float64             `json:"maxMemoryPSIAvg60,omitempty"`
-	MaxIOPSIAvg60     *float64             `json:"maxIOPSIAvg60,omitempty"`
-	Sources           []model.MetricSource `json:"sources,omitempty"`
-	ResetBoundary     bool                 `json:"resetBoundary,omitempty"`
-	PercentileKind    string               `json:"percentileKind,omitempty"`
+	Timestamp          time.Time            `json:"timestamp"`
+	UsageUsec          *uint64              `json:"usageUsec,omitempty"`
+	WorkingSet         *uint64              `json:"workingSet,omitempty"`
+	MaxWorkingSet      *uint64              `json:"maxWorkingSet,omitempty"`
+	NrPeriods          *uint64              `json:"nrPeriods,omitempty"`
+	NrThrottled        *uint64              `json:"nrThrottled,omitempty"`
+	ThrottledUsec      *uint64              `json:"throttledUsec,omitempty"`
+	OOMKillEvents      *uint64              `json:"oomKillEvents,omitempty"`
+	RestartCount       int32                `json:"restartCount"`
+	RestartID          string               `json:"restartID,omitempty"`
+	Namespace          string               `json:"namespace"`
+	Pod                string               `json:"pod"`
+	Container          string               `json:"container"`
+	PodUID             string               `json:"podUID,omitempty"`
+	ContainerID        string               `json:"containerID,omitempty"`
+	ClusterID          string               `json:"clusterID,omitempty"`
+	CPUHist            [8]uint32            `json:"cpuHist,omitempty"`
+	MemHist            [8]uint32            `json:"memHist,omitempty"`
+	PeakCPUMillicores  *float64             `json:"peakCPUMillicores,omitempty"`
+	MaxCPUPSIAvg60     *float64             `json:"maxCPUPSIAvg60,omitempty"`
+	MaxMemoryPSIAvg60  *float64             `json:"maxMemoryPSIAvg60,omitempty"`
+	MaxIOPSIAvg60      *float64             `json:"maxIOPSIAvg60,omitempty"`
+	SchedulerHist      []uint32             `json:"schedulerHist,omitempty"`
+	SchedulerEvents    *uint64              `json:"schedulerEvents,omitempty"`
+	SchedulerTotalNs   *uint64              `json:"schedulerTotalNs,omitempty"`
+	SchedulerMaxNs     *uint64              `json:"schedulerMaxNs,omitempty"`
+	SchedulerUnmatched *uint64              `json:"schedulerUnmatched,omitempty"`
+	SchedulerDropped   *uint64              `json:"schedulerDropped,omitempty"`
+	Sources            []model.MetricSource `json:"sources,omitempty"`
+	ResetBoundary      bool                 `json:"resetBoundary,omitempty"`
+	PercentileKind     string               `json:"percentileKind,omitempty"`
 }
 
 // WindowSummary is a compact, peak-preserving view of one observation window.
@@ -313,6 +320,23 @@ func compactOf(s model.ContainerSample) Compact {
 	}
 	c.Sources = append([]model.MetricSource{}, s.Sources...)
 	c.PercentileKind = "exact-sampled"
+	if s.Scheduler != nil && s.Scheduler.Available() {
+		c.SchedulerEvents = s.Scheduler.WaitEvents
+		c.SchedulerTotalNs = s.Scheduler.WaitTotalNs
+		c.SchedulerMaxNs = s.Scheduler.WaitMaxNs
+		c.SchedulerUnmatched = s.Scheduler.UnmatchedEvents
+		c.SchedulerDropped = s.Scheduler.DroppedEvents
+		if len(s.Scheduler.WaitHistogram) > 0 {
+			c.SchedulerHist = make([]uint32, len(s.Scheduler.WaitHistogram))
+			for i, v := range s.Scheduler.WaitHistogram {
+				if v > math.MaxUint32 {
+					c.SchedulerHist[i] = math.MaxUint32
+				} else {
+					c.SchedulerHist[i] = uint32(v)
+				}
+			}
+		}
+	}
 	return c
 }
 
@@ -412,7 +436,72 @@ func (c Compact) sample() model.ContainerSample {
 	if c.MaxIOPSIAvg60 != nil {
 		s.IOPSI = &model.PSISample{SomeAvg60: *c.MaxIOPSIAvg60}
 	}
+	if c.SchedulerEvents != nil {
+		hist := make([]uint64, len(c.SchedulerHist))
+		for i, v := range c.SchedulerHist {
+			hist[i] = uint64(v)
+		}
+		st := model.SchedulerStats{
+			WaitEvents:      c.SchedulerEvents,
+			WaitTotalNs:     c.SchedulerTotalNs,
+			WaitMaxNs:       c.SchedulerMaxNs,
+			WaitHistogram:   hist,
+			UnmatchedEvents: c.SchedulerUnmatched,
+			DroppedEvents:   c.SchedulerDropped,
+		}
+		model.ApplySchedulerPercentiles(&st)
+		s.Scheduler = &st
+		s.Quality.HistogramEstimate = true
+	}
 	return s
+}
+
+func mergeUint32Hist(a, b []uint32) []uint32 {
+	n := len(a)
+	if len(b) > n {
+		n = len(b)
+	}
+	if n == 0 {
+		return nil
+	}
+	out := make([]uint32, n)
+	for i := 0; i < n; i++ {
+		var av, bv uint32
+		if i < len(a) {
+			av = a[i]
+		}
+		if i < len(b) {
+			bv = b[i]
+		}
+		sum := uint64(av) + uint64(bv)
+		if sum > math.MaxUint32 {
+			out[i] = math.MaxUint32
+		} else {
+			out[i] = uint32(sum)
+		}
+	}
+	return out
+}
+
+func addUint64(a, b *uint64) *uint64 {
+	if a == nil && b == nil {
+		return nil
+	}
+	var v uint64
+	if a != nil {
+		v += *a
+	}
+	if b != nil {
+		v += *b
+	}
+	return &v
+}
+
+func lastUint64(prev, cur *uint64) *uint64 {
+	if cur != nil {
+		return cur
+	}
+	return prev
 }
 
 func appendCompact(in []Compact, c Compact, every time.Duration, cutoff time.Time) []Compact {
@@ -433,6 +522,14 @@ func appendCompact(in []Compact, c Compact, every time.Duration, cutoff time.Tim
 			for i := range c.MemHist {
 				c.MemHist[i] += prev.MemHist[i]
 				c.CPUHist[i] += prev.CPUHist[i]
+			}
+			c.SchedulerHist = mergeUint32Hist(prev.SchedulerHist, c.SchedulerHist)
+			c.SchedulerEvents = addUint64(prev.SchedulerEvents, c.SchedulerEvents)
+			c.SchedulerTotalNs = addUint64(prev.SchedulerTotalNs, c.SchedulerTotalNs)
+			c.SchedulerUnmatched = lastUint64(prev.SchedulerUnmatched, c.SchedulerUnmatched)
+			c.SchedulerDropped = lastUint64(prev.SchedulerDropped, c.SchedulerDropped)
+			if prev.SchedulerMaxNs != nil && (c.SchedulerMaxNs == nil || *prev.SchedulerMaxNs > *c.SchedulerMaxNs) {
+				c.SchedulerMaxNs = prev.SchedulerMaxNs
 			}
 			c.PercentileKind = "approximate-histogram"
 			in[n-1] = c

@@ -125,27 +125,29 @@ const (
 	SourceMetrics  MetricSource = "metrics.k8s.io"
 	SourceFixture  MetricSource = "fixture"
 	SourceDemo     MetricSource = "demo"
+	SourceEBPF     MetricSource = "ebpf"
 )
 
 type ContainerSample struct {
-	Timestamp    time.Time      `json:"timestamp"`
-	Namespace    string         `json:"namespace"`
-	Pod          string         `json:"pod"`
-	PodUID       string         `json:"podUID,omitempty"`
-	Container    string         `json:"container"`
-	Node         string         `json:"node,omitempty"`
-	RestartCount int32          `json:"restartCount"`
-	ContainerID  string         `json:"containerID,omitempty"`
-	RestartID    string         `json:"restartID,omitempty"`
-	ClusterID    string         `json:"clusterID,omitempty"`
-	CPU          CPUStats       `json:"cpu"`
-	Memory       MemoryStats    `json:"memory"`
-	CPUPSI       *PSISample     `json:"cpuPSI,omitempty"`
-	MemoryPSI    *PSISample     `json:"memoryPSI,omitempty"`
-	IOPSI        *PSISample     `json:"ioPSI,omitempty"`
-	Sources      []MetricSource `json:"sources"`
-	Missing      []string       `json:"missing,omitempty"`
-	Quality      Quality        `json:"quality,omitempty"`
+	Timestamp    time.Time       `json:"timestamp"`
+	Namespace    string          `json:"namespace"`
+	Pod          string          `json:"pod"`
+	PodUID       string          `json:"podUID,omitempty"`
+	Container    string          `json:"container"`
+	Node         string          `json:"node,omitempty"`
+	RestartCount int32           `json:"restartCount"`
+	ContainerID  string          `json:"containerID,omitempty"`
+	RestartID    string          `json:"restartID,omitempty"`
+	ClusterID    string          `json:"clusterID,omitempty"`
+	CPU          CPUStats        `json:"cpu"`
+	Memory       MemoryStats     `json:"memory"`
+	CPUPSI       *PSISample      `json:"cpuPSI,omitempty"`
+	MemoryPSI    *PSISample      `json:"memoryPSI,omitempty"`
+	IOPSI        *PSISample      `json:"ioPSI,omitempty"`
+	Scheduler    *SchedulerStats `json:"scheduler,omitempty"`
+	Sources      []MetricSource  `json:"sources"`
+	Missing      []string        `json:"missing,omitempty"`
+	Quality      Quality         `json:"quality,omitempty"`
 }
 
 type Snapshot struct {

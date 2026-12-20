@@ -53,34 +53,36 @@ type CPUMax struct {
 
 // AgentSample is one container observation from a node agent.
 type AgentSample struct {
-	Timestamp    time.Time      `json:"timestamp"`
-	ClusterID    string         `json:"clusterID"`
-	Node         string         `json:"node"`
-	PodUID       string         `json:"podUID"`
-	ContainerID  string         `json:"containerID"`
-	RestartID    string         `json:"restartID"`
-	RestartCount *int32         `json:"restartCount,omitempty"`
-	CPU          CPUStats       `json:"cpu"`
-	CPUMax       *CPUMax        `json:"cpuMax,omitempty"`
-	Memory       MemoryStats    `json:"memory"`
-	MemoryMax    *uint64        `json:"memoryMaxBytes,omitempty"`
-	CPUPSI       *PSISample     `json:"cpuPSI,omitempty"`
-	MemoryPSI    *PSISample     `json:"memoryPSI,omitempty"`
-	IOPSI        *PSISample     `json:"ioPSI,omitempty"`
-	PSITotalUnit string         `json:"psiTotalUnit,omitempty"`
-	Sources      []MetricSource `json:"sources"`
-	Quality      Quality        `json:"quality"`
+	Timestamp    time.Time       `json:"timestamp"`
+	ClusterID    string          `json:"clusterID"`
+	Node         string          `json:"node"`
+	PodUID       string          `json:"podUID"`
+	ContainerID  string          `json:"containerID"`
+	RestartID    string          `json:"restartID"`
+	RestartCount *int32          `json:"restartCount,omitempty"`
+	CPU          CPUStats        `json:"cpu"`
+	CPUMax       *CPUMax         `json:"cpuMax,omitempty"`
+	Memory       MemoryStats     `json:"memory"`
+	MemoryMax    *uint64         `json:"memoryMaxBytes,omitempty"`
+	CPUPSI       *PSISample      `json:"cpuPSI,omitempty"`
+	MemoryPSI    *PSISample      `json:"memoryPSI,omitempty"`
+	IOPSI        *PSISample      `json:"ioPSI,omitempty"`
+	Scheduler    *SchedulerStats `json:"scheduler,omitempty"`
+	PSITotalUnit string          `json:"psiTotalUnit,omitempty"`
+	Sources      []MetricSource  `json:"sources"`
+	Quality      Quality         `json:"quality"`
 }
 
 type AgentSnapshot struct {
-	SchemaVersion       int             `json:"schemaVersion"`
-	Kind                string          `json:"kind"`
-	Cluster             ClusterIdentity `json:"cluster"`
-	Node                NodeIdentity    `json:"node"`
-	CollectedAt         time.Time       `json:"collectedAt"`
-	ObservationDuration time.Duration   `json:"observationDuration"`
-	Samples             []AgentSample   `json:"samples"`
-	Notes               []string        `json:"notes,omitempty"`
+	SchemaVersion       int                 `json:"schemaVersion"`
+	Kind                string              `json:"kind"`
+	Cluster             ClusterIdentity     `json:"cluster"`
+	Node                NodeIdentity        `json:"node"`
+	CollectedAt         time.Time           `json:"collectedAt"`
+	ObservationDuration time.Duration       `json:"observationDuration"`
+	Samples             []AgentSample       `json:"samples"`
+	Scheduler           *SchedulerNodeStats `json:"scheduler,omitempty"`
+	Notes               []string            `json:"notes,omitempty"`
 }
 
 type Coverage struct {

@@ -144,6 +144,7 @@ func toContainerSample(as model.AgentSample, id ident, node string) model.Contai
 		CPUPSI:       as.CPUPSI,
 		MemoryPSI:    as.MemoryPSI,
 		IOPSI:        as.IOPSI,
+		Scheduler:    as.Scheduler,
 		Sources:      as.Sources,
 		Missing:      as.Quality.Missing,
 		Quality:      as.Quality,

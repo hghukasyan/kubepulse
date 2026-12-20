@@ -18,6 +18,7 @@ averages.
 | OOM / memory events | cgroup `memory.events` | restart reason `OOMKilled` | Record as unknown, raise risk |
 | CPU/memory/IO pressure | cgroup PSI or kubelet summary PSI | `/proc/pressure/*` at node | Omit PSI, lower confidence |
 | Container identity | Pod status `containerID` + cgroup path | kubelet summary names | Skip unmapped cgroups |
+| Scheduler runnable latency | optional eBPF histograms keyed by cgroup ID | none | Mark scheduler unavailable; never invent zero latency |
 
 Workstation scans cannot read node cgroups. The default mode uses
 `metrics.k8s.io`. Direct kubelet access is opt-in, TLS-verified, and never
@@ -83,7 +84,8 @@ replacement measurements.
 
 - Secret values
 - Application logs
-- eBPF scheduler, off-CPU, block I/O, or network latency (Phase 2)
+- optional eBPF scheduler runnable latency when `--enable-ebpf` succeeds
+- off-CPU, block I/O, or network latency remain out of Phase 2 scope
 - Cloud billing APIs
 
 ## Overhead budget (hypothesis until measured)
