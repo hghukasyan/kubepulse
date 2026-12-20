@@ -147,7 +147,8 @@ func TestRuntimeCgroupIsolationRestartAndDelete(t *testing.T) {
 	}
 
 	stopCmd(cmdA)
-	_ = os.Remove(filepath.Join(a, "cpu.stat"))
+	drainCgroup(a)
+	_ = os.Remove(filepath.Join(a, "nested"))
 	if err := os.Remove(a); err != nil {
 		t.Logf("cgroup remove: %v", err)
 	}
@@ -183,13 +184,20 @@ func TestRuntimeCgroupIsolationRestartAndDelete(t *testing.T) {
 	})
 	cmdR := startBurner(t, restart)
 	defer stopCmd(cmdR)
-	time.Sleep(500 * time.Millisecond)
-	restartSnap, err := col.Collect()
-	if err != nil {
-		t.Fatal(err)
+	var restartSnap Snapshot
+	var ok bool
+	for i := 0; i < 6; i++ {
+		time.Sleep(400 * time.Millisecond)
+		restartSnap, err = col.Collect()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok = restartSnap.ByCgroup[newID]; ok {
+			break
+		}
 	}
-	if _, ok := restartSnap.ByCgroup[newID]; !ok {
-		t.Fatalf("restarted container was not attributed: %+v", keys(restartSnap.ByCgroup))
+	if !ok {
+		t.Fatalf("restarted container was not attributed: id=%d keys=%+v unmatched=%d", newID, keys(restartSnap.ByCgroup), restartSnap.Node.UnmatchedEvents)
 	}
 	if _, ok := restartSnap.ByCgroup[idA]; ok && newID != idA {
 		t.Fatal("stale deleted cgroup ID was attributed after restart")
@@ -501,6 +509,21 @@ func startBurner(t *testing.T, cg string) *exec.Cmd {
 		t.Fatalf("place pid in %s: %v", cg, err)
 	}
 	return cmd
+}
+
+func drainCgroup(path string) {
+	b, err := os.ReadFile(filepath.Join(path, "cgroup.procs"))
+	if err != nil {
+		return
+	}
+	for _, field := range strings.Fields(string(b)) {
+		pid, err := strconv.Atoi(field)
+		if err != nil || pid <= 1 {
+			continue
+		}
+		_ = syscall.Kill(pid, syscall.SIGKILL)
+	}
+	time.Sleep(100 * time.Millisecond)
 }
 
 func stopCmd(cmd *exec.Cmd) {

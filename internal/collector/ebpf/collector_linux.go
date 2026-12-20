@@ -34,7 +34,9 @@ func openEnabled(cfg Config) (collector, error) {
 		return nil, fmt.Errorf("%s", feat.Detail)
 	}
 	if err := rlimit.RemoveMemlock(); err != nil {
-		return nil, fmt.Errorf("remove memlock: %w", err)
+		// Kernel 5.11+ can load BPF with CAP_BPF without raising memlock.
+		// Continue and let program load report the real permission error.
+		_ = err
 	}
 	c := &linuxCollector{
 		cfg:      cfg,

@@ -52,8 +52,9 @@ The default ClusterRole, when used, does **not** grant:
 - Unconfined seccomp requires `agent.ebpf.allowUnconfinedSeccomp=true`
 - a restricted Localhost profile is provided at `deploy/seccomp/kubepulse-ebpf.json`
   and must be installed on the node before use
-- declared Kubernetes capabilities do not guarantee BPF load; the agent logs
-  effective `CapEff` and falls back if load or attach fails
+- declared Kubernetes capabilities do not guarantee BPF load; a non-root
+  container can keep `CapEff=0` unless ambient capabilities are present, and
+  the agent logs effective `CapEff` and falls back if load or attach fails
 - scheduler tracing is host-wide: attached programs observe runnable
   transitions for all tasks on the node, which is a host visibility and
   trust boundary
