@@ -1,0 +1,134 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - name: Test
+        run: go test ./...
+      - name: Race
+        if: matrix.os == 'ubuntu-latest'
+        run: go test -race ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.16.0
+      - name: RBAC validation
+        run: go test ./internal/rbac -count=1
+
+  linux-amd64:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - name: Confirm native AMD64
+        run: |
+          uname -a
+          go env GOOS GOARCH
+          test "$(go env GOARCH)" = "amd64"
+      - name: Native Linux AMD64 runtime tests
+        run: go test ./...
+      - name: Native Linux AMD64 cgroup runtime
+        run: go test ./internal/collector/cgroup ./internal/history ./internal/selfmetrics -count=1 -v
+      - name: Native Linux AMD64 benchmarks
+        run: go test -bench='BenchmarkIngest|BenchmarkRecommendBatch1000|BenchmarkAnalyzeSnapshot1000|BenchmarkHistoryCompact100|BenchmarkSnapshotSerialize|BenchmarkIngestConcurrent1000|BenchmarkIngestSteadyRealistic1000|BenchmarkSoakIngestChurn' -benchmem -count=1 ./benchmarks
+
+  linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - name: Confirm native ARM64
+        run: |
+          uname -a
+          go env GOOS GOARCH
+          test "$(go env GOARCH)" = "arm64"
+      - name: Native Linux ARM64 runtime tests
+        run: go test ./...
+      - name: Native Linux ARM64 cgroup runtime
+        run: go test ./internal/collector/cgroup ./internal/history ./internal/selfmetrics -count=1 -v
+      - name: Native Linux ARM64 benchmarks
+        run: go test -bench='BenchmarkIngest|BenchmarkRecommendBatch1000|BenchmarkAnalyzeSnapshot1000|BenchmarkHistoryCompact100|BenchmarkSnapshotSerialize|BenchmarkIngestConcurrent1000|BenchmarkIngestSteadyRealistic1000|BenchmarkSoakIngestChurn' -benchmem -count=1 ./benchmarks
+
+  helm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Helm lint and template
+        run: |
+          helm lint deploy/helm/kubepulse
+          helm template kubepulse deploy/helm/kubepulse >/tmp/kubepulse.yaml
+          if grep -E 'resources:.*nodes/proxy|"nodes/proxy"' /tmp/kubepulse.yaml; then exit 1; fi
+          if grep -E 'pods/exec|secrets' /tmp/kubepulse.yaml; then exit 1; fi
+          if grep -E 'kind: Deployment' /tmp/kubepulse.yaml; then exit 1; fi
+
+  multiarch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build multi-architecture image without publishing
+        run: |
+          docker buildx create --use --name kubepulse-ci
+          docker buildx build --platform linux/amd64,linux/arm64 -t kubepulse/agent:0.1.0-preview --output type=oci,dest=/tmp/kubepulse-agent-oci.tar .
+          tar -tf /tmp/kubepulse-agent-oci.tar | head
+          python3 - <<'PY'
+          import json, tarfile
+          tar = tarfile.open("/tmp/kubepulse-agent-oci.tar")
+          index = json.load(tar.extractfile("index.json"))
+          platforms = []
+          for manifest in index.get("manifests", []):
+              plat = manifest.get("platform") or {}
+              if plat.get("os") == "linux" and plat.get("architecture") in ("amd64", "arm64"):
+                  platforms.append(plat["architecture"])
+          print("platforms", sorted(set(platforms)))
+          if set(platforms) != {"amd64", "arm64"}:
+              raise SystemExit("multi-arch image is missing amd64 or arm64")
+          PY
+
+  kind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - uses: azure/setup-helm@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: kubepulse-ci
+      - name: Build agent image
+        run: docker build -t kubepulse/agent:0.1.0-preview .
+      - name: Load image into Kind
+        run: kind load docker-image kubepulse/agent:0.1.0-preview --name kubepulse-ci
+      - name: Isolated disposable E2E
+        run: |
+          export KUBEPULSE_E2E_AUTHORIZED=disposable
+          export KUBEPULSE_E2E_KUBECONFIG="${KUBECONFIG}"
+          export KUBEPULSE_E2E_CONTEXT=kind-kubepulse-ci
+          export KUBEPULSE_TEST_AUTHORIZED=disposable
+          export KUBEPULSE_TEST_KUBECONFIG="${KUBECONFIG}"
+          export KUBEPULSE_TEST_CONTEXT=kind-kubepulse-ci
+          go test ./tests/integration ./tests/e2e ./internal/rbac ./internal/telemetry -count=1
+          go build -o bin/kubepulse ./cmd/kubepulse
+          bash scripts/e2e-kind.sh

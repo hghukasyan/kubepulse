@@ -1,0 +1,40 @@
+name: Release artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Preview version label
+        required: true
+        default: v0.1.0-preview
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.x"
+      - name: Build preview artifacts
+        run: |
+          mkdir -p dist
+          VERSION="${{ inputs.version }}"
+          LDFLAGS="-s -w -X main.version=${VERSION}"
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="${LDFLAGS}" -o dist/kubepulse-linux-amd64 ./cmd/kubepulse
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="${LDFLAGS}" -o dist/kubepulse-linux-arm64 ./cmd/kubepulse
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="${LDFLAGS}" -o dist/kubepulse-agent-linux-amd64 ./cmd/agent
+          GOOS=linux GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="${LDFLAGS}" -o dist/kubepulse-agent-linux-arm64 ./cmd/agent
+          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="${LDFLAGS}" -o dist/kubepulse-darwin-amd64 ./cmd/kubepulse
+          GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -trimpath -ldflags="${LDFLAGS}" -o dist/kubepulse-darwin-arm64 ./cmd/kubepulse
+          tar -C deploy/helm -czf dist/kubepulse-helm-0.1.0.tgz kubepulse
+          docker buildx create --use --name kubepulse-release || docker buildx use kubepulse-release
+          docker buildx build --platform linux/amd64,linux/arm64 -t kubepulse/agent:0.1.0-preview --output type=oci,dest=dist/kubepulse-agent-oci.tar .
+          (cd dist && sha256sum * > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kubepulse-preview
+          path: dist/

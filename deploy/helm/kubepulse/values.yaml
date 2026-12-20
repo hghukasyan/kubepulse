@@ -1,0 +1,30 @@
+agent:
+  enabled: true
+  image: kubepulse/agent:0.1.0-preview
+  interval: 15s
+  publishInterval: 60s
+  publishJitter: 10s
+  payloadBudgetBytes: 524288
+  clusterID: ""
+  history:
+    enabled: true
+    maxBytes: 256Mi
+  resources:
+    requests:
+      cpu: 20m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  healthAddr: 0.0.0.0:8081
+telemetry:
+  mode: auto
+  namespace: ""
+serviceAccount:
+  create: true
+  name: kubepulse
+operatorRBAC:
+  enabled: false
+  serviceAccountName: kubepulse-cli
+kubeletAccess:
+  enabled: false
