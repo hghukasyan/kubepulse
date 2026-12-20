@@ -267,8 +267,20 @@ if not h.get("summaries"):
 PY
 
 POD=$("${K[@]}" -n "${NS}" get pod -l app.kubernetes.io/name=kubepulse -o jsonpath='{.items[0].metadata.name}')
-"${K[@]}" get --raw "/api/v1/namespaces/${NS}/pods/${POD}:8081/proxy/metrics" > /tmp/kubepulse-e2e-metrics.txt
+published=0
+for i in $(seq 1 18); do
+  "${K[@]}" get --raw "/api/v1/namespaces/${NS}/pods/${POD}:8081/proxy/metrics" > /tmp/kubepulse-e2e-metrics.txt
+  if grep -q "kubepulse_agent_publish_successes_total [1-9]" /tmp/kubepulse-e2e-metrics.txt; then
+    published=1
+    break
+  fi
+  sleep 5
+done
 cat /tmp/kubepulse-e2e-metrics.txt
+if [[ "${published}" -ne 1 ]]; then
+  echo "agent publish success metric did not become visible" >&2
+  exit 1
+fi
 grep -q "kubepulse_agent_scrapes_total" /tmp/kubepulse-e2e-metrics.txt
 grep -q "kubepulse_agent_publish_successes_total" /tmp/kubepulse-e2e-metrics.txt
 python3 - <<'PY'

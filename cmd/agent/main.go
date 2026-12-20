@@ -235,6 +235,10 @@ func main() {
 				if err := publishOnce(ctx, publisher, hist, *telemetryNS, *nodeName, snap, *interval); err != nil {
 					log.Error("publish failed", "err", err)
 				}
+				if obs, ok := last.Load().(selfmetrics.Snapshot); ok {
+					st := publisher.Stats()
+					last.Store(obs.WithPublish(st.Attempts, st.Successes, st.Errors, st.Backpressure, st.LastBytes, st.LastLatency))
+				}
 			}
 			publishTimer.Reset(publisher.NextDelay())
 		}
