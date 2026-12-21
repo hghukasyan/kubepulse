@@ -44,8 +44,8 @@ func newRoot() *cobra.Command {
 	var logLevel string
 	root := &cobra.Command{
 		Use:           "kubepulse",
-		Short:         "Kernel-aware Kubernetes resource optimization",
-		Long:          "KubePulse collects Kubernetes and Linux telemetry and produces explainable rightsizing recommendations.\nLess waste. More performance.",
+		Short:         "Read-only Kubernetes cost optimization",
+		Long:          "KubePulse is a high-performance, cloud-agnostic Kubernetes cost optimization engine.\nIt discovers workloads, reads Linux telemetry, and simulates rightsizing and consolidation.\nIt never mutates application workloads or terminates nodes.",
 		SilenceUsage:  true,
 		SilenceErrors: true,
 	}
@@ -126,7 +126,13 @@ func cmdDoctor(cfg *config.Config) *cobra.Command {
 			clients, _ := maybeClients(cfg)
 			rep := scan.Doctor(cmd.Context(), *cfg, clients)
 			p := printer(cfg)
-			return p.Doctor(rep)
+			if err := p.Doctor(rep); err != nil {
+				return err
+			}
+			if cfg.Output != "json" {
+				_, _ = fmt.Fprintln(p.W, "next: kubepulse scan")
+			}
+			return nil
 		},
 	}
 }
@@ -145,11 +151,25 @@ func cmdScan(cfg *config.Config) *cobra.Command {
 			if cfg.Output == "json" {
 				return p.JSON(res.Snapshot)
 			}
-			_, _ = fmt.Fprintf(p.W, "context=%s pods=%d nodes=%d samples=%d window=%s\n",
-				res.Snapshot.Context, len(res.Snapshot.Pods), len(res.Snapshot.Nodes), len(res.Snapshot.Samples), res.Snapshot.Window)
+			if res.Demo {
+				_, _ = fmt.Fprintln(p.W, "DEMO MODE: synthetic fixtures, not live cluster measurements")
+			}
+			ctxName := res.Snapshot.Context
+			if ctxName == "" {
+				ctxName = "offline"
+			}
+			_, _ = fmt.Fprintf(p.W, "discovered pods=%d nodes=%d workloads=%d samples=%d window=%s context=%s\n",
+				len(res.Snapshot.Pods), len(res.Snapshot.Nodes), len(res.Snapshot.Workloads), len(res.Snapshot.Samples), res.Snapshot.Window, ctxName)
+			if len(res.Snapshot.Samples) == 0 {
+				_, _ = fmt.Fprintln(p.W, "telemetry: no usage samples; recommendations will be withheld until metrics or agent data exist")
+			}
 			for _, n := range res.Snapshot.Notes {
+				if n == "DEMO MODE: synthetic fixtures, not live cluster measurements" {
+					continue
+				}
 				_, _ = fmt.Fprintln(p.W, "note:", n)
 			}
+			_, _ = fmt.Fprintln(p.W, "next: kubepulse recommend")
 			return nil
 		},
 	}
@@ -210,7 +230,16 @@ func cmdRecommend(cfg *config.Config) *cobra.Command {
 			}
 			p := printer(cfg)
 			p.Demo = res.Demo
-			return p.Recommendations(res.Recommendations)
+			if err := p.Recommendations(res.Recommendations); err != nil {
+				return err
+			}
+			if cfg.Output != "json" {
+				if len(res.Recommendations) == 0 {
+					_, _ = fmt.Fprintln(p.W, "no recommendations: collect a telemetry window or provide an agent snapshot")
+				}
+				_, _ = fmt.Fprintln(p.W, "next: kubepulse optimize --dry-run")
+			}
+			return nil
 		},
 	}
 }

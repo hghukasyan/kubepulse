@@ -72,9 +72,16 @@ func (p *Printer) Recommendations(recs []model.Recommendation) error {
 		return err
 	}
 	for _, r := range recs {
-		if r.Withheld {
-			_, _ = fmt.Fprintf(p.W, "withheld %s/%s: %s\n", r.Workload.Name, r.Container, strings.Join(r.WithheldReasons, "; "))
+		if r.Withheld || len(r.WithheldReasons) > 0 {
+			reason := strings.Join(r.WithheldReasons, "; ")
+			if reason == "" {
+				reason = "recommendation withheld because evidence is incomplete"
+			}
+			_, _ = fmt.Fprintf(p.W, "withheld %s/%s: %s\n", r.Workload.Name, r.Container, reason)
 		}
+	}
+	if len(recs) == 0 {
+		_, _ = fmt.Fprintln(p.W, "no recommendations")
 	}
 	return nil
 }
@@ -86,10 +93,10 @@ func (p *Printer) Doctor(rep model.DoctorReport) error {
 	p.banner()
 	for _, f := range rep.Findings {
 		status := "FAIL"
-		if f.OK {
-			status = "OK"
-		} else if f.Warning {
+		if f.Warning {
 			status = "WARN"
+		} else if f.OK {
+			status = "OK"
 		}
 		_, _ = fmt.Fprintf(p.W, "%-4s  %-22s  %s\n", status, f.Name, f.Detail)
 	}

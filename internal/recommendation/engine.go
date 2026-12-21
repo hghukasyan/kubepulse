@@ -287,12 +287,12 @@ func recommendMemory(in Input, opts Options) (*int64, []model.Observation, []str
 			risks = append(risks, "working set exceeds the current memory request")
 			return &target, obs, risks, ""
 		}
-		return nil, obs, risks, ""
+		return nil, obs, risks, "observed memory peaks do not justify changing the request"
 	}
 	// Do not shrink memory aggressively; require p99 well below request.
 	if a.Memory.P99 > 0.70*float64(*current) || a.Memory.Max > 0.85*float64(*current) {
 		obs = append(obs, model.Observation{Code: "memory-headroom", Message: "memory peaks are too close to the request to downsize"})
-		return nil, obs, risks, ""
+		return nil, obs, risks, "memory peaks are too close to the request to downsize"
 	}
 	obs = append(obs, model.Observation{Code: "memory-downsize", Message: "working-set peaks leave headroom under the current memory request"})
 	return &target, obs, risks, ""

@@ -308,6 +308,7 @@ PY
 
 "${ROOT}/bin/kubepulse" doctor --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry-namespace "${NS}" --no-color | tee /tmp/kubepulse-e2e-doctor.txt
 grep -q "cluster telemetry" /tmp/kubepulse-e2e-doctor.txt
+grep -q "next: kubepulse scan" /tmp/kubepulse-e2e-doctor.txt
 "${ROOT}/bin/kubepulse" scan --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry auto --telemetry-namespace "${NS}" --window 15m -n pulse-e2e --duration 20s --interval 10s --no-color -o json > /tmp/kubepulse-e2e-scan.json
 python3 - <<'PY'
 import json
@@ -328,6 +329,16 @@ PY
 "${ROOT}/bin/kubepulse" recommend --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry auto --telemetry-namespace "${NS}" --window 1h -n pulse-e2e --duration 20s --interval 10s --no-color >/tmp/kubepulse-e2e-recommend-1h.txt
 "${ROOT}/bin/kubepulse" top --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry auto --telemetry-namespace "${NS}" -n pulse-e2e --no-color | tee /tmp/kubepulse-e2e-top.txt
 "${ROOT}/bin/kubepulse" waste --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry auto --telemetry-namespace "${NS}" --window 15m -n pulse-e2e --no-color >/tmp/kubepulse-e2e-waste.txt
+if "${ROOT}/bin/kubepulse" optimize --kubeconfig "${KUBECONFIG}" --context "${CTX}" --no-color >/tmp/kubepulse-e2e-optimize-refuse.txt 2>&1; then
+  echo "optimize ran without --dry-run" >&2
+  exit 1
+fi
+grep -q -- "--dry-run" /tmp/kubepulse-e2e-optimize-refuse.txt
+"${ROOT}/bin/kubepulse" optimize --dry-run --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry inventory --no-color | tee /tmp/kubepulse-e2e-optimize.txt
+grep -q "read-only simulation" /tmp/kubepulse-e2e-optimize.txt
+grep -q "realized hourly savings" /tmp/kubepulse-e2e-optimize.txt
+"${ROOT}/bin/kubepulse" cost --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry inventory --pricing "${ROOT}/examples/pricing.json" --no-color | tee /tmp/kubepulse-e2e-cost.txt
+grep -q "realized hourly savings: \$0.0000" /tmp/kubepulse-e2e-cost.txt
 
 python3 - <<'PY'
 import json
