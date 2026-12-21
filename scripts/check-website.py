@@ -93,7 +93,13 @@ def main() -> int:
         if not (SITE / name).exists():
             errors.append(f"missing page {name}")
 
-    for required in ("css/site.css", "js/site.js", "assets/logo-mark.png", "assets/favicon.ico"):
+    for required in (
+        "css/site.css",
+        "js/site.js",
+        "assets/logo-mark.png",
+        "assets/logo-on-dark.png",
+        "assets/favicon.ico",
+    ):
         if not (SITE / required).exists():
             errors.append(f"missing {required}")
 

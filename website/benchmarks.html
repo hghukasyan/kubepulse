@@ -33,8 +33,9 @@
     <header class="site-header">
       <div class="ed-shell header-inner">
         <a class="logo-lockup" href="index.html" aria-label="KubePulse home">
-          <img src="assets/logo-mark.png" alt="" width="32" height="32">
-          <span>KubePulse</span>
+          <img class="logo-light" src="assets/logo-mark.png" alt="" width="47" height="31">
+          <img class="logo-dark" src="assets/logo-on-dark.png" alt="" width="47" height="31">
+          <span>Kube<span class="logo-pulse">Pulse</span></span>
         </a>
         <nav class="nav-desktop" aria-label="Primary">
           <a href="index.html">Overview</a>
@@ -66,16 +67,16 @@
 
     <main id="main">
       <header class="page-head">
-        <div class="ed-shell page-narrow">
+        <div class="ed-shell">
           <p class="ed-kicker">// BENCHMARKS</p>
           <h1 class="ed-title">Methodology and verified results</h1>
           <p class="ed-lede">These numbers compare KubePulse solvers on a synthetic dataset. They are not a comparison with Karpenter, the Kubernetes scheduler, or any other project.</p>
         </div>
       </header>
 
-      <section class="band">
-        <div class="ed-shell" style="padding-block: 3rem;">
-          <p class="ed-meta" style="margin-bottom: 1.5rem;">Darwin ARM64 · Apple M4 · Go 1.27 · unconstrained synthetic consolidation</p>
+      <section class="page-section">
+        <div class="ed-shell">
+          <p class="ed-meta">Darwin ARM64 · Apple M4 · Go 1.27 · unconstrained synthetic consolidation</p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -108,11 +109,11 @@
         </div>
       </section>
 
-      <section class="band">
-        <div class="ed-shell" style="padding-block: 3rem;">
-          <h2 class="ed-title" style="font-size: 1.75rem;">Constrained workloads</h2>
+      <section class="page-section">
+        <div class="ed-shell">
+          <h2 class="ed-title">Constrained workloads</h2>
           <p class="ed-lede">The unconstrained case does not represent affinity, taints, topology, or capacity pressure. Constrained results are reported separately.</p>
-          <div class="table-wrap mt-6">
+          <div class="table-wrap">
             <table>
               <thead>
                 <tr>
@@ -138,9 +139,9 @@
         </div>
       </section>
 
-      <section class="band">
-        <div class="ed-shell page-narrow" style="padding-block: 3rem 5rem;">
-          <h2 class="ed-title" style="font-size: 1.75rem;">Methodology and limitations</h2>
+      <section class="page-section">
+        <div class="ed-shell">
+          <h2 class="ed-title">Methodology and limitations</h2>
           <ul class="plain-list">
             <li>Hardware for the headline unconstrained numbers: Darwin ARM64, Apple M4, Go 1.27.</li>
             <li>Dataset sizes: 5,000 simulated nodes and 100,000 pods for the 52x figure; smaller unconstrained cases are recorded in the preview notes.</li>
