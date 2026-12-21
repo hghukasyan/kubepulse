@@ -8,5 +8,5 @@ func (Collector) Enabled() bool { return false }
 func (Collector) Name() string { return "ebpf" }
 
 func Status() string {
-	return "eBPF collectors are optional and deferred to Phase 2"
+	return "eBPF collectors are experimental and are not loaded on this branch"
 }

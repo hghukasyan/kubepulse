@@ -4,33 +4,43 @@
 
 | Artifact | Status |
 | --- | --- |
-| Darwin ARM64 CLI | Built and executed on this workstation |
-| Darwin AMD64 CLI | Cross-compiled; runtime unverified on this host |
-| Linux ARM64 CLI/agent | Native runtime tested in a Linux ARM64 VM |
-| Linux AMD64 CLI/agent | Cross-compiled here; native runtime requires an AMD64 runner |
-| Linux ARM64 container image | Built locally as `kubepulse/agent:0.1.0-preview`; non-root runtime verified against fixture and container cgroups |
-| Multi-arch image manifest | NOT RUN |
-| Helm chart | Lint/template verified; live install not run |
+| Darwin ARM64 CLI | Built and executed on Apple Silicon |
+| Darwin AMD64 CLI | Cross-compiled; runtime unverified on this workstation |
+| Linux ARM64 CLI and agent | Native runtime tested |
+| Linux AMD64 CLI and agent | Native GitHub Actions runtime |
+| Multi-architecture agent image | Unpublished OCI archive |
+| Helm chart | Lint and template verified; live install requires a disposable cluster |
 
-Unsupported or unverified platforms must not be treated as production-ready.
+## Local build
+
+```bash
+make build
+./bin/kubepulse version
+./bin/kubepulse doctor --demo
+```
+
+## Five-minute workflow
+
+```bash
+kubepulse doctor
+kubepulse scan
+kubepulse recommend --window 24h
+kubepulse optimize --dry-run
+kubepulse cost --pricing examples/pricing.json
+```
 
 ## Helm workflow
 
 ```bash
 helm install kubepulse deploy/helm/kubepulse --namespace kubepulse --create-namespace
 kubepulse doctor --telemetry-namespace kubepulse
-kubepulse top --telemetry-namespace kubepulse
+kubepulse scan --telemetry-namespace kubepulse
 kubepulse recommend --window 24h --telemetry-namespace kubepulse
-kubepulse waste --window 24h --telemetry-namespace kubepulse
 kubepulse optimize --dry-run --telemetry inventory
-kubepulse cost --from-snapshot inventory.json --pricing pricing.json
 ```
 
 The operator needs get/list on ConfigMaps in the `kubepulse` namespace.
 KubePulse does not use exec, `nodes/proxy`, or Secrets.
-
-The default image tag is local. Load or publish
-`kubepulse/agent:0.1.0-preview` before install, or override `agent.image`.
 
 ## Offline workflow
 
@@ -42,5 +52,5 @@ kubepulse recommend --from-snapshot inventory.json --from-agent-snapshot node.js
 
 ## Preview artifacts
 
-Local unpublished artifacts live in `dist/` with `SHA256SUMS`. Do not tag or
-publish a release without approval.
+`bash scripts/release-build.sh` writes unpublished artifacts and checksums to
+`dist/`. Do not tag or publish a release without approval.

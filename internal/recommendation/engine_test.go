@@ -97,6 +97,34 @@ func TestNeverReduceMemoryLimit(t *testing.T) {
 	}
 }
 
+func TestMemoryHeadroomExplainsMissingRecommendation(t *testing.T) {
+	in := Input{
+		Workload: model.ObjectRef{Kind: "Deployment", Name: "payments"},
+		Spec: model.ContainerSpec{
+			Name: "app",
+			Resources: model.ResourceRequirements{
+				Requests: model.ResourceValues{CPUMillis: quantity.Ptr[int64](500), MemoryBytes: quantity.Ptr[int64](1 << 30)},
+			},
+		},
+		Analysis: analysis.Result{
+			SampleCount:     10,
+			Window:          90 * time.Second,
+			Fresh:           true,
+			HasThrottleData: true,
+			CPU:             timeseriesSummary(400, 480, 500, 410),
+			Memory:          timeseriesSummary(700<<20, 800<<20, 900<<20, 750<<20),
+			Classifications: []model.Classification{model.ClassStable},
+		},
+	}
+	rec := Recommend(in, DefaultOptions())
+	if rec.Memory.RecommendedRequest != nil {
+		t.Fatalf("expected memory recommendation to be omitted: %+v", rec.Memory)
+	}
+	if len(rec.WithheldReasons) == 0 {
+		t.Fatal("missing memory recommendation must include a withheld reason")
+	}
+}
+
 func TestInsufficientWithheld(t *testing.T) {
 	rec := Recommend(Input{
 		Spec:     model.ContainerSpec{Name: "app"},

@@ -1,22 +1,22 @@
 # KubePulse architecture
 
-KubePulse is a read-only Kubernetes resource optimization engine. It collects
-Linux and Kubernetes telemetry, analyzes workload behavior, and emits
-explainable CPU and memory recommendations.
+KubePulse is a high-performance, cloud-agnostic Kubernetes cost optimization
+engine. It collects Linux and Kubernetes telemetry, analyzes workload
+behavior, and emits explainable rightsizing and consolidation advice.
 
-Tagline: **Less waste. More performance.**
+This branch is a read-only preview.
 
 ## Engines
 
-| Engine | Responsibility | Phase 1.2 status |
+| Engine | Responsibility | Preview status |
 | --- | --- | --- |
 | Sensor | Collect inventory and telemetry | Implemented |
 | Analysis | Aggregate, classify, score evidence | Implemented |
 | Recommendation | Produce explainable rightsizing advice | Implemented |
-| Optimization | Placement, consolidation, mutation | Read-only simulation MVP |
+| Optimization | Placement, consolidation, cost | Read-only simulation |
 
-Automatic production mutation is out of scope until Phase 5 and always
-requires explicit opt-in. Phase 4 emits dry-run consolidation plans only.
+Automatic production mutation is out of scope for this preview.
+`optimize`, `consolidate`, and `simulate remove-node` emit dry-run plans only.
 
 ## Runtime shapes
 
@@ -69,4 +69,6 @@ optional kubelet┘
 - [Phase 4.1 benchmarks](../benchmarks/phase-4.1.md)
 - [Phase 4.2 acceptance](phase-4.2-acceptance.md)
 - [Phase 4.2 benchmarks](../benchmarks/phase-4.2.md)
+- [Preview benchmarks](../benchmarks/preview.md)
+- [v0.1.0 preview release notes](../releases/v0.1.0-preview.md)
 - [Architecture decision records](../decisions/)

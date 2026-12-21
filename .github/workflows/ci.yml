@@ -46,10 +46,16 @@ jobs:
           test "$(go env GOARCH)" = "amd64"
       - name: Native Linux AMD64 runtime tests
         run: go test ./...
+      - name: Native Linux AMD64 kernel correctness
+        run: |
+          go test ./internal/kernel -count=1 -v
+          go test ./internal/kernel -run='TestFilterCapacity|TestWordKernels|TestChooseMatches|TestAccel|TestRuntimeFeature|TestAMD64Runtime' -count=1 -v
+      - name: Native Linux AMD64 kernel microbenchmarks
+        run: go test ./internal/kernel -bench='BenchmarkFilterCapacity5000|BenchmarkAndWords79|BenchmarkAndNotWords79|BenchmarkCountWords79|BenchmarkCandidateMask5000' -benchmem -count=1
       - name: Native Linux AMD64 cgroup runtime
         run: go test ./internal/collector/cgroup ./internal/history ./internal/selfmetrics -count=1 -v
       - name: Native Linux AMD64 benchmarks
-        run: go test -bench='BenchmarkIngest|BenchmarkRecommendBatch1000|BenchmarkAnalyzeSnapshot1000|BenchmarkHistoryCompact100|BenchmarkSnapshotSerialize|BenchmarkIngestConcurrent1000|BenchmarkIngestSteadyRealistic1000|BenchmarkSoakIngestChurn|BenchmarkOptimize[0-9]|BenchmarkOptimizeWarm' -benchmem -count=1 ./benchmarks
+        run: go test -bench='BenchmarkIngest|BenchmarkRecommendBatch1000|BenchmarkAnalyzeSnapshot1000|BenchmarkHistoryCompact100|BenchmarkSnapshotSerialize|BenchmarkIngestConcurrent1000|BenchmarkIngestSteadyRealistic1000|BenchmarkSoakIngestChurn|BenchmarkOptimize[0-9]|BenchmarkOptimizeWarm|BenchmarkOptimizeConstrained' -benchmem -count=1 ./benchmarks
 
   linux-arm64:
     runs-on: ubuntu-24.04-arm
@@ -67,8 +73,12 @@ jobs:
         run: go test ./...
       - name: Native Linux ARM64 cgroup runtime
         run: go test ./internal/collector/cgroup ./internal/history ./internal/selfmetrics -count=1 -v
+      - name: Native Linux ARM64 kernel correctness
+        run: go test ./internal/kernel -count=1 -v
+      - name: Native Linux ARM64 kernel microbenchmarks
+        run: go test ./internal/kernel -bench='BenchmarkFilterCapacity5000|BenchmarkAndWords79|BenchmarkAndNotWords79|BenchmarkCountWords79|BenchmarkCandidateMask5000' -benchmem -count=1
       - name: Native Linux ARM64 benchmarks
-        run: go test -bench='BenchmarkIngest|BenchmarkRecommendBatch1000|BenchmarkAnalyzeSnapshot1000|BenchmarkHistoryCompact100|BenchmarkSnapshotSerialize|BenchmarkIngestConcurrent1000|BenchmarkIngestSteadyRealistic1000|BenchmarkSoakIngestChurn|BenchmarkOptimize[0-9]|BenchmarkOptimizeWarm' -benchmem -count=1 ./benchmarks
+        run: go test -bench='BenchmarkIngest|BenchmarkRecommendBatch1000|BenchmarkAnalyzeSnapshot1000|BenchmarkHistoryCompact100|BenchmarkSnapshotSerialize|BenchmarkIngestConcurrent1000|BenchmarkIngestSteadyRealistic1000|BenchmarkSoakIngestChurn|BenchmarkOptimize[0-9]|BenchmarkOptimizeWarm|BenchmarkOptimizeConstrained' -benchmem -count=1 ./benchmarks
 
   helm:
     runs-on: ubuntu-latest
