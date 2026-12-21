@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/kubepulse/kubepulse/internal/kernel"
 	"github.com/kubepulse/kubepulse/internal/optimization"
 	"github.com/kubepulse/kubepulse/pkg/model"
 )
@@ -15,6 +16,12 @@ func BenchmarkOptimize5000x100000(b *testing.B) { benchOptimize(b, 5000, 100000,
 func BenchmarkOptimizeWarm100x1000(b *testing.B)    { benchOptimize(b, 100, 1000, true, false) }
 func BenchmarkOptimizeWarm1000x10000(b *testing.B)  { benchOptimize(b, 1000, 10000, true, false) }
 func BenchmarkOptimizeWarm5000x100000(b *testing.B) { benchOptimize(b, 5000, 100000, true, false) }
+
+func BenchmarkOptimizePortableKernels5000x100000(b *testing.B) {
+	kernel.SetAccel(false)
+	defer kernel.SetAccel(false)
+	benchOptimize(b, 5000, 100000, false, false)
+}
 
 func BenchmarkOptimizeReference100x1000(b *testing.B)   { benchOptimize(b, 100, 1000, false, true) }
 func BenchmarkOptimizeReference1000x10000(b *testing.B) { benchOptimize(b, 1000, 10000, false, true) }

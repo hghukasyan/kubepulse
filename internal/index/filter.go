@@ -2,6 +2,7 @@ package index
 
 import (
 	"github.com/kubepulse/kubepulse/internal/bits"
+	"github.com/kubepulse/kubepulse/internal/kernel"
 	"github.com/kubepulse/kubepulse/internal/schedule"
 	"github.com/kubepulse/kubepulse/pkg/model"
 )
@@ -81,13 +82,14 @@ func (e *Engine) candidateMask(podID int) bits.Set {
 	} else {
 		mask.CopyFrom(e.staticMask(podID))
 	}
-	for i := mask.Next(0); i >= 0; i = mask.Next(i + 1) {
-		if p.Request.CPUMillis > e.remainCPU[i] || p.Request.MemoryBytes > e.remainMem[i] {
-			mask.ClearBit(i)
-			continue
-		}
-		if len(p.Request.Extended) > 0 && !e.Fits(podID, i) {
-			mask.ClearBit(i)
+	n := len(e.Cluster.Nodes)
+	kernel.FilterCapacity(e.capMask, e.remainCPU, e.remainMem, p.Request.CPUMillis, p.Request.MemoryBytes, n)
+	mask.And(e.capMask)
+	if len(p.Request.Extended) > 0 {
+		for i := mask.Next(0); i >= 0; i = mask.Next(i + 1) {
+			if !e.Fits(podID, i) {
+				mask.ClearBit(i)
+			}
 		}
 	}
 	e.Stats.Candidates += int64(mask.Count())
