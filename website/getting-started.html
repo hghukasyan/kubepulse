@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Getting Started · KubePulse</title>
     <meta name="description" content="Build KubePulse, run the labeled demo fixtures, and inspect a cluster without mutating workloads.">
+    <meta name="theme-color" content="#f7f7f2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#171917" media="(prefers-color-scheme: dark)">
     <link rel="canonical" href="https://hghukasyan.github.io/kubepulse/getting-started.html">
     <meta property="og:type" content="website">
     <meta property="og:title" content="Getting Started · KubePulse">
@@ -14,92 +16,160 @@
     <link rel="icon" href="assets/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32">
     <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("kubepulse-theme");
+          if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+          else if (window.matchMedia("(prefers-color-scheme: dark)").matches)
+            document.documentElement.setAttribute("data-theme", "dark");
+        } catch (e) {}
+      })();
+    </script>
     <link rel="stylesheet" href="css/site.css">
   </head>
   <body>
-    <a class="skip" href="#content">Skip to content</a>
+    <a class="skip sr-only" href="#main">Skip to content</a>
     <header class="site-header">
-      <div class="wrap header-inner">
-        <a class="brand" href="index.html">
-          <img class="logo-light" src="assets/logo-mark.png" alt="" width="36" height="36">
-          <img class="logo-dark" src="assets/logo-on-dark.png" alt="" width="36" height="36">
-          KubePulse
+      <div class="ed-shell header-inner">
+        <a class="logo-lockup" href="index.html" aria-label="KubePulse home">
+          <img src="assets/logo-mark.png" alt="" width="32" height="32">
+          <span>KubePulse</span>
         </a>
-        <nav class="nav" id="site-nav" data-nav aria-label="Primary">
+        <nav class="nav-desktop" aria-label="Primary">
           <a href="index.html">Overview</a>
-          <a href="getting-started.html" aria-current="page">Getting Started</a>
-          <a href="benchmarks.html">Benchmarks</a>
+          <a href="index.html#playground">Playground</a>
           <a href="documentation.html">Documentation</a>
-          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="releases.html">Releases</a>
+          <a href="https://github.com/hghukasyan/kubepulse" rel="noopener noreferrer" target="_blank">GitHub</a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle color theme"><span class="theme-label">Dark</span></button>
+          <a class="pg-btn pg-btn-primary header-cta" href="index.html#playground">Try KubePulse</a>
         </nav>
-        <button class="theme-toggle" type="button" data-theme-toggle>Dark</button>
-        <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <div class="nav-mobile-bar">
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle color theme"><span class="theme-label">Dark</span></button>
+          <a class="pg-btn pg-btn-primary header-cta" href="index.html#playground">Try KubePulse</a>
+          <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+        </div>
+      </div>
+      <div id="mobile-nav" class="mobile-nav" hidden>
+        <nav class="ed-shell" aria-label="Mobile">
+          <a href="index.html">Overview</a>
+          <a href="index.html#playground">Playground</a>
+          <a href="documentation.html">Documentation</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="releases.html">Releases</a>
+          <a href="https://github.com/hghukasyan/kubepulse" rel="noopener noreferrer" target="_blank">GitHub</a>
+        </nav>
       </div>
     </header>
 
-    <main id="content" class="wrap">
-      <div class="page-head">
-        <p class="kicker">Getting Started</p>
-        <h1>Run the preview locally.</h1>
-        <p class="lede">Build the CLI, inspect labeled demo fixtures, then point KubePulse at a cluster you control.</p>
-      </div>
+    <main id="main">
+      <header class="page-head">
+        <div class="ed-shell page-narrow">
+          <p class="ed-kicker">// GETTING STARTED</p>
+          <h1 class="ed-title">Run the preview locally.</h1>
+          <p class="ed-lede">Build the CLI, inspect labeled demo fixtures, then point KubePulse at a cluster you control.</p>
+        </div>
+      </header>
 
-      <section class="section">
-        <h2>Build</h2>
-        <div class="term">
-          <div class="term-label"><span>local build</span></div>
-          <pre>git clone https://github.com/hghukasyan/kubepulse.git
+      <section class="band">
+        <div class="ed-shell page-narrow" style="padding-block: 3rem;">
+          <h2 class="ed-title" style="font-size: 1.5rem;">Build</h2>
+          <div class="copy-row mt-4">
+            <pre>git clone https://github.com/hghukasyan/kubepulse.git
 cd kubepulse
 make build
 ./bin/kubepulse version</pre>
+            <button type="button" class="copy-btn" data-copy="git clone https://github.com/hghukasyan/kubepulse.git
+cd kubepulse
+make build
+./bin/kubepulse version" aria-label="Copy"><span class="copy-label">Copy</span></button>
+          </div>
         </div>
       </section>
 
-      <section class="section">
-        <h2>Synthetic demo</h2>
-        <p class="section-lede">These commands use labeled fixtures. They are not live cluster measurements.</p>
-        <div class="term">
-          <div class="term-label"><span>demo workflow</span></div>
-          <pre>./bin/kubepulse doctor --demo
+      <section class="band">
+        <div class="ed-shell page-narrow" style="padding-block: 3rem;">
+          <h2 class="ed-title" style="font-size: 1.5rem;">Synthetic demo</h2>
+          <p class="ed-lede">These commands use labeled fixtures. They are not live cluster measurements.</p>
+          <div class="copy-row mt-4">
+            <pre>./bin/kubepulse doctor --demo
 ./bin/kubepulse top --demo
 ./bin/kubepulse recommend --demo
 ./bin/kubepulse optimize --demo --dry-run
 ./bin/kubepulse cost --demo --pricing examples/pricing.json</pre>
+            <button type="button" class="copy-btn" data-copy="./bin/kubepulse doctor --demo
+./bin/kubepulse top --demo
+./bin/kubepulse recommend --demo
+./bin/kubepulse optimize --demo --dry-run
+./bin/kubepulse cost --demo --pricing examples/pricing.json" aria-label="Copy"><span class="copy-label">Copy</span></button>
+          </div>
+          <p class="ed-lede">Estimated savings are not realized savings. The demo cost command reports estimated hourly savings of $0.0960 and realized hourly savings of $0.0000.</p>
         </div>
-        <p class="section-lede">Estimated savings are not realized savings. The demo cost command reports estimated hourly savings of $0.0960 and realized hourly savings of $0.0000.</p>
       </section>
 
-      <section class="section">
-        <h2>Cluster workflow</h2>
-        <div class="term">
-          <div class="term-label"><span>read-only cluster inspection</span></div>
-          <pre>kubepulse doctor
+      <section class="band">
+        <div class="ed-shell page-narrow" style="padding-block: 3rem;">
+          <h2 class="ed-title" style="font-size: 1.5rem;">Cluster workflow</h2>
+          <div class="copy-row mt-4">
+            <pre>kubepulse doctor
 kubepulse scan
 kubepulse recommend --window 24h
 kubepulse optimize --dry-run
 kubepulse cost --pricing examples/pricing.json</pre>
+            <button type="button" class="copy-btn" data-copy="kubepulse doctor
+kubepulse scan
+kubepulse recommend --window 24h
+kubepulse optimize --dry-run
+kubepulse cost --pricing examples/pricing.json" aria-label="Copy"><span class="copy-label">Copy</span></button>
+          </div>
+          <p class="ed-lede"><code>optimize</code>, <code>consolidate</code>, and <code>simulate remove-node</code> require <code>--dry-run</code>.</p>
         </div>
-        <p class="section-lede"><code>optimize</code>, <code>consolidate</code>, and <code>simulate remove-node</code> require <code>--dry-run</code>.</p>
       </section>
 
-      <section class="section">
-        <h2>Helm</h2>
-        <div class="term">
-          <div class="term-label"><span>node agent</span></div>
-          <pre>helm install kubepulse deploy/helm/kubepulse --namespace kubepulse --create-namespace</pre>
+      <section class="band">
+        <div class="ed-shell page-narrow" style="padding-block: 3rem 5rem;">
+          <h2 class="ed-title" style="font-size: 1.5rem;">Helm</h2>
+          <div class="copy-row mt-4">
+            <pre>helm install kubepulse deploy/helm/kubepulse --namespace kubepulse --create-namespace</pre>
+            <button type="button" class="copy-btn" data-copy="helm install kubepulse deploy/helm/kubepulse --namespace kubepulse --create-namespace" aria-label="Copy"><span class="copy-label">Copy</span></button>
+          </div>
+          <p class="ed-lede">The default chart image is <code>kubepulse/agent:0.1.0-preview</code>. Load it into the cluster or override <code>agent.image</code>. The agent runs as non-root UID 65532.</p>
         </div>
-        <p class="section-lede">The default chart image is <code>kubepulse/agent:0.1.0-preview</code>. Load it into the cluster or override <code>agent.image</code>. The agent runs as non-root UID 65532.</p>
       </section>
     </main>
 
     <footer class="site-footer">
-      <div class="wrap footer-grid">
-        <div>KubePulse · Less waste. More performance.</div>
+      <div class="ed-shell footer-grid">
         <div>
-          <a href="documentation.html">Documentation</a> ·
-          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a> ·
-          Apache License 2.0
+          <p class="footer-brand">KubePulse</p>
+          <p>Kubernetes cost optimization. Apache License 2.0. Maintained by Hayk Ghukasyan.</p>
+          <p class="mt-3"><a class="ed-link-plain" href="https://hghukasyan.github.io/kubepulse/">hghukasyan.github.io/kubepulse</a></p>
         </div>
+        <div class="footer-col">
+          <p class="kicker">// product</p>
+          <a href="index.html#playground">Playground</a>
+          <a href="documentation.html">Documentation</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="releases.html">Releases</a>
+        </div>
+        <div class="footer-col">
+          <p class="kicker">// source</p>
+          <a href="https://github.com/hghukasyan/kubepulse" rel="noopener noreferrer" target="_blank">GitHub</a>
+          <a href="https://github.com/hghukasyan/kubepulse/blob/main/CONTRIBUTING.md" rel="noopener noreferrer" target="_blank">Contributing</a>
+          <a href="https://github.com/hghukasyan/kubepulse/blob/main/LICENSE" rel="noopener noreferrer" target="_blank">License</a>
+          <a href="getting-started.html">Getting started</a>
+        </div>
+        <div class="footer-col">
+          <p class="kicker">// project</p>
+          <a href="documentation.html">Architecture</a>
+          <a href="https://github.com/hghukasyan/kubepulse/blob/main/docs/architecture/security.md" rel="noopener noreferrer" target="_blank">Security</a>
+          <a href="https://github.com/hghukasyan" rel="noopener noreferrer" target="_blank">@hghukasyan</a>
+        </div>
+      </div>
+      <div class="ed-shell footer-legal">
+        <p class="ed-meta">© 2026 Hayk Ghukasyan and contributors. Read-only preview. No cluster mutation.</p>
       </div>
     </footer>
     <script src="js/site.js"></script>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Releases · KubePulse</title>
+    <meta name="description" content="KubePulse v0.1.0 read-only preview release notes.">
+    <meta name="theme-color" content="#f7f7f2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#171917" media="(prefers-color-scheme: dark)">
+    <link rel="canonical" href="https://hghukasyan.github.io/kubepulse/releases.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Releases · KubePulse">
+    <meta property="og:description" content="KubePulse v0.1.0 read-only preview.">
+    <meta property="og:url" content="https://hghukasyan.github.io/kubepulse/releases.html">
+    <meta property="og:image" content="https://hghukasyan.github.io/kubepulse/assets/social-preview.png">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("kubepulse-theme");
+          if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t);
+          else if (window.matchMedia("(prefers-color-scheme: dark)").matches)
+            document.documentElement.setAttribute("data-theme", "dark");
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="stylesheet" href="css/site.css">
+  </head>
+  <body>
+    <a class="skip sr-only" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="ed-shell header-inner">
+        <a class="logo-lockup" href="index.html" aria-label="KubePulse home">
+          <img src="assets/logo-mark.png" alt="" width="32" height="32">
+          <span>KubePulse</span>
+        </a>
+        <nav class="nav-desktop" aria-label="Primary">
+          <a href="index.html">Overview</a>
+          <a href="index.html#playground">Playground</a>
+          <a href="documentation.html">Documentation</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="releases.html" aria-current="page">Releases</a>
+          <a href="https://github.com/hghukasyan/kubepulse" rel="noopener noreferrer" target="_blank">GitHub</a>
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle color theme"><span class="theme-label">Dark</span></button>
+          <a class="pg-btn pg-btn-primary header-cta" href="index.html#playground">Try KubePulse</a>
+        </nav>
+        <div class="nav-mobile-bar">
+          <button type="button" class="theme-toggle" data-theme-toggle aria-label="Toggle color theme"><span class="theme-label">Dark</span></button>
+          <a class="pg-btn pg-btn-primary header-cta" href="index.html#playground">Try KubePulse</a>
+          <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="mobile-nav">Menu</button>
+        </div>
+      </div>
+      <div id="mobile-nav" class="mobile-nav" hidden>
+        <nav class="ed-shell" aria-label="Mobile">
+          <a href="index.html">Overview</a>
+          <a href="index.html#playground">Playground</a>
+          <a href="documentation.html">Documentation</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="releases.html">Releases</a>
+          <a href="https://github.com/hghukasyan/kubepulse" rel="noopener noreferrer" target="_blank">GitHub</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <header class="page-head">
+        <div class="ed-shell page-narrow">
+          <p class="ed-kicker">Releases</p>
+          <h1 class="ed-title">Version history</h1>
+          <p class="ed-lede">Preview version <em>v0.1.0</em>. This is the first public read-only preview. There is no previous public release to upgrade from.</p>
+          <p class="mt-5"><a class="ed-link" href="https://github.com/hghukasyan/kubepulse/blob/main/docs/releases/v0.1.0-preview.md">Full preview notes</a></p>
+        </div>
+      </header>
+      <section style="padding-bottom: 5rem;">
+        <div class="ed-shell page-narrow">
+          <article class="release-item">
+            <p class="ed-meta">v0.1.0 preview · read-only</p>
+            <h2>First public preview</h2>
+            <ul>
+              <li>Workload discovery and explainable CPU and memory recommendations</li>
+              <li>cgroup v2 and PSI telemetry through the Linux agent</li>
+              <li>Fragmentation analysis and indexed placement simulation</li>
+              <li>Dry-run node consolidation planning</li>
+              <li>Cost estimation from user-provided prices</li>
+              <li>No application mutation, node termination, Secret access, or nodes/proxy</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="ed-shell footer-grid">
+        <div>
+          <p class="footer-brand">KubePulse</p>
+          <p>Kubernetes cost optimization. Apache License 2.0. Maintained by Hayk Ghukasyan.</p>
+          <p class="mt-3"><a class="ed-link-plain" href="https://hghukasyan.github.io/kubepulse/">hghukasyan.github.io/kubepulse</a></p>
+        </div>
+        <div class="footer-col">
+          <p class="kicker">// product</p>
+          <a href="index.html#playground">Playground</a>
+          <a href="documentation.html">Documentation</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="releases.html">Releases</a>
+        </div>
+        <div class="footer-col">
+          <p class="kicker">// source</p>
+          <a href="https://github.com/hghukasyan/kubepulse" rel="noopener noreferrer" target="_blank">GitHub</a>
+          <a href="https://github.com/hghukasyan/kubepulse/blob/main/CONTRIBUTING.md" rel="noopener noreferrer" target="_blank">Contributing</a>
+          <a href="https://github.com/hghukasyan/kubepulse/blob/main/LICENSE" rel="noopener noreferrer" target="_blank">License</a>
+          <a href="getting-started.html">Getting started</a>
+        </div>
+        <div class="footer-col">
+          <p class="kicker">// project</p>
+          <a href="documentation.html">Architecture</a>
+          <a href="https://github.com/hghukasyan/kubepulse/blob/main/docs/architecture/security.md" rel="noopener noreferrer" target="_blank">Security</a>
+          <a href="https://github.com/hghukasyan" rel="noopener noreferrer" target="_blank">@hghukasyan</a>
+        </div>
+      </div>
+      <div class="ed-shell footer-legal">
+        <p class="ed-meta">© 2026 Hayk Ghukasyan and contributors. Read-only preview. No cluster mutation.</p>
+      </div>
+    </footer>
+    <script src="js/site.js"></script>
+  </body>
+</html>

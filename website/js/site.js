@@ -4,39 +4,61 @@
   const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches
     ? "dark"
     : "light";
-  root.dataset.theme = stored || preferred;
+  const theme = stored === "light" || stored === "dark" ? stored : preferred;
+  root.dataset.theme = theme;
 
-  const themeBtn = document.querySelector("[data-theme-toggle]");
-  if (themeBtn) {
-    const syncThemeLabel = function () {
-      themeBtn.textContent = root.dataset.theme === "dark" ? "Light" : "Dark";
-      themeBtn.setAttribute(
+  function syncThemeLabel() {
+    document.querySelectorAll(".theme-label").forEach(function (label) {
+      label.textContent = root.dataset.theme === "dark" ? "Light" : "Dark";
+    });
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      btn.setAttribute(
         "aria-label",
         root.dataset.theme === "dark" ? "Switch to light theme" : "Switch to dark theme"
       );
-    };
-    syncThemeLabel();
-    themeBtn.addEventListener("click", function () {
+    });
+  }
+
+  syncThemeLabel();
+  document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
       root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
       localStorage.setItem("kubepulse-theme", root.dataset.theme);
       syncThemeLabel();
     });
-  }
+  });
 
   const menuBtn = document.querySelector("[data-menu-toggle]");
-  const nav = document.querySelector("[data-nav]");
-  if (menuBtn && nav) {
+  const mobileNav = document.getElementById("mobile-nav");
+  if (menuBtn && mobileNav) {
     menuBtn.addEventListener("click", function () {
-      const open = nav.classList.toggle("open");
+      const open = mobileNav.classList.toggle("open");
+      mobileNav.hidden = !open;
       menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
     });
-    nav.querySelectorAll("a").forEach(function (link) {
+    mobileNav.querySelectorAll("a").forEach(function (link) {
       link.addEventListener("click", function () {
-        nav.classList.remove("open");
+        mobileNav.classList.remove("open");
+        mobileNav.hidden = true;
         menuBtn.setAttribute("aria-expanded", "false");
       });
     });
   }
+
+  document.querySelectorAll(".copy-btn[data-copy]").forEach(function (btn) {
+    btn.addEventListener("click", async function () {
+      const text = btn.getAttribute("data-copy") || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        const label = btn.querySelector(".copy-label");
+        const previous = label ? label.textContent : "Copy";
+        if (label) label.textContent = "Copied";
+        setTimeout(function () {
+          if (label) label.textContent = previous;
+        }, 1600);
+      } catch (e) {}
+    });
+  });
 
   const examples = {
     top: {
@@ -102,31 +124,72 @@
     return;
   }
 
-  const output = playground.querySelector("[data-output]");
-  const commandLabel = playground.querySelector("[data-command]");
-  const buttons = playground.querySelectorAll("[data-example]");
+  const exampleSelect = playground.querySelector("[data-term-example]");
+  const input = playground.querySelector("[data-term-input]");
+  const output = playground.querySelector("[data-term-output]");
+  const frame = playground.querySelector("[data-term-frame]");
   let current = "top";
 
   function render(key) {
     current = key;
     const example = examples[key];
-    commandLabel.textContent = example.command;
-    output.textContent = example.output;
-    buttons.forEach(function (btn) {
-      btn.setAttribute("aria-pressed", btn.dataset.example === key ? "true" : "false");
+    if (exampleSelect) exampleSelect.value = key;
+    if (input) input.value = example.command;
+    if (output) output.textContent = example.output;
+  }
+
+  function run() {
+    const typed = input ? input.value.trim() : examples[current].command;
+    if (typed === examples.top.command) return render("top");
+    if (typed === examples.recommend.command) return render("recommend");
+    if (typed === examples.optimize.command) return render("optimize");
+    if (output) {
+      output.textContent =
+        "DEMO MODE: synthetic fixtures, not live cluster measurements\n" +
+        "unknown playground command\n" +
+        "try: kubepulse top --demo | kubepulse recommend --demo | kubepulse optimize --demo --dry-run";
+    }
+  }
+
+  if (exampleSelect) {
+    exampleSelect.addEventListener("change", function () {
+      render(exampleSelect.value);
     });
   }
 
-  buttons.forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      render(btn.dataset.example);
-    });
-  });
+  const runBtn = playground.querySelector("[data-term-run]");
+  if (runBtn) runBtn.addEventListener("click", run);
 
-  const runBtn = playground.querySelector("[data-run]");
-  if (runBtn) {
-    runBtn.addEventListener("click", function () {
-      render(current);
+  const resetBtn = playground.querySelector("[data-term-reset]");
+  if (resetBtn) {
+    resetBtn.addEventListener("click", function () {
+      render("top");
+    });
+  }
+
+  const copyBtn = playground.querySelector("[data-term-copy]");
+  if (copyBtn) {
+    copyBtn.addEventListener("click", async function () {
+      try {
+        await navigator.clipboard.writeText(output ? output.textContent : "");
+      } catch (e) {}
+    });
+  }
+
+  const fullBtn = playground.querySelector("[data-term-full]");
+  if (fullBtn && frame) {
+    fullBtn.addEventListener("click", function () {
+      const on = frame.classList.toggle("is-full");
+      fullBtn.textContent = on ? "Exit full screen" : "Full screen";
+    });
+  }
+
+  if (input) {
+    input.addEventListener("keydown", function (event) {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        event.preventDefault();
+        run();
+      }
     });
   }
 

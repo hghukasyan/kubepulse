@@ -15,6 +15,7 @@ REQUIRED_PAGES = (
     "getting-started.html",
     "benchmarks.html",
     "documentation.html",
+    "releases.html",
     "404.html",
 )
 REQUIRED_COMMANDS = (
