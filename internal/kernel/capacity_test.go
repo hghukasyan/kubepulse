@@ -85,7 +85,7 @@ func TestWordKernelsMatchPortable(t *testing.T) {
 			AndNotWordsGo(wantNot, b)
 			AndNotWords(gotNot, b)
 			if !sameWords(wantNot, gotNot) {
-				t.Fatalf("andnot accel=%v n=%d", AccelEnabled(), n)
+				t.Fatalf("andnot accel=%v n=%d want=%v got=%v", AccelEnabled(), n, wantNot, gotNot)
 			}
 			if CountWordsGo(a) != CountWords(a) {
 				t.Fatalf("count accel=%v n=%d", AccelEnabled(), n)

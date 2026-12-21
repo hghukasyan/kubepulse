@@ -29,7 +29,7 @@ No production mutations were implemented.
 | Differential tests against the reference solver | PASS |
 | Fuzz, overflow, tail, and fallback tests | PASS |
 | ARM64 NEON kernels | Implemented; native Apple Silicon and Linux ARM64 measured |
-| AMD64 AVX2 / POPCNT kernels | Implemented; native AMD64 performance BLOCKED |
+| AMD64 AVX2 / POPCNT kernels | Implemented; native CI required for correctness and microbenchmarks |
 | Runtime CPU feature detection | PASS |
 | Constrained workload benchmarks | PASS |
 | eBPF branch kept separate | PASS |
