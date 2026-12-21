@@ -15,3 +15,4 @@
 | 0011 | Explicit telemetry modes |
 | 0012 | Agent telemetry transport |
 | 0013 | Portable in-memory scheduler simulation |
+| 0014 | Architecture-specific kernels stay optional |

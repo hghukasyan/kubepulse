@@ -74,8 +74,9 @@ of rebuilding a cluster-wide assignment map.
 
 ## SIMD and assembly
 
-No assembly or SIMD kernels were added. Fuselith Core is early access, has no
-public kernel repository, and has no published license, so it was not used.
+Phase 4.1 did not add assembly or SIMD kernels. Phase 4.2 measurements are in
+[phase-4.2.md](phase-4.2.md). Fuselith Core is early access, has no public
+kernel repository, and has no published license, so it was not used.
 
 The remaining hot functions that could later justify architecture-specific
 code are:

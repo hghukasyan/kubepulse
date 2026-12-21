@@ -67,4 +67,6 @@ optional kubelet┘
 - [Phase 4 acceptance](phase-4-acceptance.md)
 - [Phase 4.1 acceptance](phase-4.1-acceptance.md)
 - [Phase 4.1 benchmarks](../benchmarks/phase-4.1.md)
+- [Phase 4.2 acceptance](phase-4.2-acceptance.md)
+- [Phase 4.2 benchmarks](../benchmarks/phase-4.2.md)
 - [Architecture decision records](../decisions/)
