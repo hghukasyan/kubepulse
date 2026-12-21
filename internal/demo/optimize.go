@@ -17,6 +17,6 @@ func OptimizeSnapshot() (*model.Snapshot, error) {
 		return nil, fmt.Errorf("decode optimize demo snapshot: %w", err)
 	}
 	s.Demo = true
-	s.Notes = append(s.Notes, "DEMO MODE: synthetic fixtures, not live cluster measurements")
+	s.Notes = appendNote(s.Notes, "DEMO MODE: synthetic fixtures, not live cluster measurements")
 	return &s, nil
 }

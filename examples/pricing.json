@@ -1,0 +1,12 @@
+{
+  "currency": "USD",
+  "default": {"cpuCoreHour": 0.031, "memoryGiBHour": 0.004},
+  "nodePlans": {
+    "worker-a": {"hourly": 0.192, "billing": "hourly"},
+    "worker-b": {"hourly": 0.192, "billing": "hourly"},
+    "worker-c": {"hourly": 0.096, "billing": "hourly"},
+    "worker-d": {"hourly": 0.110, "billing": "hourly"},
+    "worker-e": {"hourly": 0.096, "billing": "prepaid"},
+    "worker-f": {"hourly": 0.240, "billing": "hourly"}
+  }
+}

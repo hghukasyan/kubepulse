@@ -28,7 +28,7 @@ if kind get clusters 2>/dev/null | grep -qx "${CLUSTER}"; then
   kind delete cluster --name "${CLUSTER}" --kubeconfig "${KCFG}"
 fi
 
-kind create cluster --name "${CLUSTER}" --kubeconfig "${KCFG}" --wait 5m
+kind create cluster --name "${CLUSTER}" --kubeconfig "${KCFG}" --config "${ROOT}/tests/e2e/kind-multinode.yaml" --wait 5m
 
 docker build -t kubepulse/agent:0.1.0-preview "${ROOT}"
 kind load docker-image kubepulse/agent:0.1.0-preview --name "${CLUSTER}"

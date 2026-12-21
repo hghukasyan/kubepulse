@@ -133,52 +133,84 @@ func runOptimize(cmd *cobra.Command, cfg *config.Config, opts optimization.Optio
 	if snap.Demo {
 		_, _ = fmt.Fprintln(p.W, "DEMO MODE: synthetic fixtures, not live cluster measurements")
 	}
-	_, _ = fmt.Fprintf(p.W, "mode=%s dry-run=%v solver=%s headroom=%.2f confidence=%s schedulingComplete=%v\n", mode, plan.DryRun, plan.Solver, plan.Headroom, plan.Confidence, plan.SchedulingComplete)
-	if mode != "cost" {
-		_, _ = fmt.Fprintf(p.W, "underutilized: %v\n", plan.UnderutilizedNodes)
+	_, _ = fmt.Fprintln(p.W, "read-only simulation; no workloads or nodes are mutated")
+	_, _ = fmt.Fprintf(p.W, "solver=%s headroom=%.0f%% confidence=%s schedulingComplete=%v\n", plan.Solver, plan.Headroom*100, plan.Confidence, plan.SchedulingComplete)
+	if !plan.SchedulingComplete {
+		_, _ = fmt.Fprintln(p.W, "consolidation withheld: scheduling inventory is incomplete")
+	}
+	if mode != "cost" && len(plan.UnderutilizedNodes) > 0 {
+		_, _ = fmt.Fprintf(p.W, "underutilized nodes: %s\n", joinOrNone(plan.UnderutilizedNodes))
 	}
 	if mode != "fragmentation" {
-		_, _ = fmt.Fprintf(p.W, "potentially removable: %v\n", plan.RemovableNodes)
+		if len(plan.RemovableNodes) == 0 {
+			_, _ = fmt.Fprintln(p.W, "potentially removable nodes: none")
+		} else {
+			_, _ = fmt.Fprintf(p.W, "potentially removable nodes: %s\n", joinOrNone(plan.RemovableNodes))
+		}
 		for _, c := range plan.Candidates {
-			_, _ = fmt.Fprintf(p.W, "candidate %s removable=%v confidence=%s reclaimCPU=%s reclaimMem=%s\n",
-				c.Node, c.Removable, c.Confidence, quantity.FormatCPU(c.ReclaimCPU), quantity.FormatMemory(c.ReclaimMemory))
+			_, _ = fmt.Fprintf(p.W, "  %s can drain; reclaim CPU %s memory %s\n",
+				c.Node, quantity.FormatCPU(c.ReclaimCPU), quantity.FormatMemory(c.ReclaimMemory))
 			for _, r := range c.Reasons {
-				_, _ = fmt.Fprintf(p.W, "  reason: %s\n", r)
+				_, _ = fmt.Fprintf(p.W, "    %s\n", r)
 			}
 			for _, pl := range c.Placements {
-				_, _ = fmt.Fprintf(p.W, "  place %s %s -> %s (%s)\n", pl.Pod, pl.From, pl.To, pl.Reason)
+				_, _ = fmt.Fprintf(p.W, "    move %s from %s to %s\n", pl.Pod, pl.From, pl.To)
 			}
 		}
 		for _, c := range plan.Blocked {
-			_, _ = fmt.Fprintf(p.W, "blocked %s confidence=%s\n", c.Node, c.Confidence)
+			_, _ = fmt.Fprintf(p.W, "blocked %s:\n", c.Node)
+			if len(c.Reasons) == 0 {
+				_, _ = fmt.Fprintln(p.W, "    consolidation blocked without a recorded placement")
+			}
 			for _, r := range c.Reasons {
-				_, _ = fmt.Fprintf(p.W, "  reason: %s\n", r)
+				_, _ = fmt.Fprintf(p.W, "    %s\n", r)
 			}
 		}
 	}
-	if mode != "cost" {
+	if mode == "fragmentation" || mode == "optimize" || mode == "consolidate" {
 		for _, n := range plan.Fragmentation {
-			_, _ = fmt.Fprintf(p.W, "node %s cpu=%.0f%% mem=%.0f%% strandedCPU=%s strandedMem=%s underutilized=%v\n",
-				n.Name, n.CPUUtilization*100, n.MemoryUtilization*100, quantity.FormatCPU(n.StrandedCPUMillis), quantity.FormatMemory(n.StrandedMemoryBytes), n.Underutilized)
+			_, _ = fmt.Fprintf(p.W, "node %s requested CPU %.0f%% memory %.0f%% stranded CPU %s memory %s\n",
+				n.Name, n.CPUUtilization*100, n.MemoryUtilization*100, quantity.FormatCPU(n.StrandedCPUMillis), quantity.FormatMemory(n.StrandedMemoryBytes))
 		}
 	}
-	_, _ = fmt.Fprintf(p.W, "reservation reduction CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.ReservationReductionCPUMillis), quantity.FormatMemory(plan.Cost.ReservationReductionMemory))
-	_, _ = fmt.Fprintf(p.W, "reclaimable CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.ReclaimableCPUMillis), quantity.FormatMemory(plan.Cost.ReclaimableMemoryBytes))
-	_, _ = fmt.Fprintf(p.W, "potentially removable infrastructure CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.RemovableCPUMillis), quantity.FormatMemory(plan.Cost.RemovableMemoryBytes))
+	_, _ = fmt.Fprintf(p.W, "reservation reduction: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.ReservationReductionCPUMillis), quantity.FormatMemory(plan.Cost.ReservationReductionMemory))
+	_, _ = fmt.Fprintf(p.W, "reclaimable after headroom: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.ReclaimableCPUMillis), quantity.FormatMemory(plan.Cost.ReclaimableMemoryBytes))
+	_, _ = fmt.Fprintf(p.W, "potentially removable infrastructure: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.RemovableCPUMillis), quantity.FormatMemory(plan.Cost.RemovableMemoryBytes))
 	_, _ = fmt.Fprintf(p.W, "realized hourly savings: $%.4f\n", plan.Cost.RealizedHourlySavings)
 	if plan.Cost.EstimatedHourlySavings != nil {
 		_, _ = fmt.Fprintf(p.W, "estimated hourly savings: $%.4f (not realized)\n", *plan.Cost.EstimatedHourlySavings)
+	} else if mode == "cost" {
+		_, _ = fmt.Fprintln(p.W, "estimated hourly savings: omitted until --pricing is provided")
 	}
 	if plan.Cost.EstimatedMonthlySavings != nil {
 		_, _ = fmt.Fprintf(p.W, "estimated monthly savings: $%.4f (not realized)\n", *plan.Cost.EstimatedMonthlySavings)
 	}
 	for _, n := range plan.Notes {
+		if n == "read-only simulation; no workloads or nodes are mutated" {
+			continue
+		}
 		_, _ = fmt.Fprintln(p.W, "note:", n)
 	}
 	for _, n := range plan.Cost.Notes {
 		_, _ = fmt.Fprintln(p.W, "cost:", n)
 	}
+	if mode == "cost" {
+		_, _ = fmt.Fprintln(p.W, "next: review blocked nodes before treating removable capacity as savings")
+	} else {
+		_, _ = fmt.Fprintln(p.W, "next: kubepulse cost --pricing pricing.json")
+	}
 	return nil
+}
+
+func joinOrNone(values []string) string {
+	if len(values) == 0 {
+		return "none"
+	}
+	out := values[0]
+	for _, v := range values[1:] {
+		out += ", " + v
+	}
+	return out
 }
 
 func loadOptimizeSnapshot(cmd *cobra.Command, cfg *config.Config) (*model.Snapshot, error) {

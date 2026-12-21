@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "demo": true,
+  "collectedAt": "2026-12-20T18:00:00Z",
+  "window": 60000000000,
+  "interval": 10000000000,
+  "notes": ["DEMO MODE: synthetic fixtures, not live cluster measurements"],
+  "nodes": [
+    {
+      "name": "demo-node",
+      "allocatable": {"cpuMillis": 4000, "memoryBytes": 8192000000},
+      "capacity": {"cpuMillis": 4000, "memoryBytes": 8192000000},
+      "ready": true,
+      "arch": "amd64"
+    }
+  ],
+  "pods": [
+    {
+      "ref": {"kind": "Pod", "namespace": "production", "name": "backend-api-1", "uid": "pod-backend"},
+      "nodeName": "demo-node",
+      "phase": "Running",
+      "qosClass": "Burstable",
+      "workload": {"kind": "Deployment", "namespace": "production", "name": "backend-api"},
+      "containers": [{"name": "app", "resources": {"requests": {"cpuMillis": 1000, "memoryBytes": 2147483648}, "limits": {"cpuMillis": 2000, "memoryBytes": 2147483648}}}],
+      "statuses": [{"name": "app", "restartCount": 0, "ready": true}]
+    },
+    {
+      "ref": {"kind": "Pod", "namespace": "production", "name": "payments-1", "uid": "pod-payments"},
+      "nodeName": "demo-node",
+      "phase": "Running",
+      "qosClass": "Burstable",
+      "workload": {"kind": "Deployment", "namespace": "production", "name": "payments"},
+      "containers": [{"name": "app", "resources": {"requests": {"cpuMillis": 500, "memoryBytes": 1073741824}, "limits": {"cpuMillis": 500, "memoryBytes": 1073741824}}}],
+      "statuses": [{"name": "app", "restartCount": 1, "ready": true, "oomKilled": false}]
+    },
+    {
+      "ref": {"kind": "Pod", "namespace": "production", "name": "worker-1", "uid": "pod-worker"},
+      "nodeName": "demo-node",
+      "phase": "Running",
+      "qosClass": "Burstable",
+      "workload": {"kind": "Deployment", "namespace": "production", "name": "worker"},
+      "containers": [{"name": "app", "resources": {"requests": {"cpuMillis": 2000, "memoryBytes": 4294967296}, "limits": {"memoryBytes": 4294967296}}}],
+      "statuses": [{"name": "app", "restartCount": 0, "ready": true}]
+    }
+  ],
+  "workloads": [
+    {"ref": {"kind": "Deployment", "namespace": "production", "name": "backend-api"}, "replicas": 1, "ready": 1},
+    {"ref": {"kind": "Deployment", "namespace": "production", "name": "payments"}, "replicas": 1, "ready": 1},
+    {"ref": {"kind": "Deployment", "namespace": "production", "name": "worker"}, "replicas": 1, "ready": 1}
+  ],
+  "samples": []
+}
