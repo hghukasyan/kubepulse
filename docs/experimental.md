@@ -16,7 +16,7 @@ stays off by default.
 Native AMD64 correctness and microbenchmarks must come from native AMD64
 hardware or GitHub `ubuntu-latest`. Emulation is not native evidence.
 
-See [Phase 4.2 acceptance](architecture/phase-4.2-acceptance.md) and
+See [Phase 4.2 acceptance](reports/phase-4.2-acceptance.md) and
 [preview benchmarks](benchmarks/preview.md).
 
 ## eBPF telemetry

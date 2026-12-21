@@ -176,11 +176,11 @@ func cmdScan(cfg *config.Config) *cobra.Command {
 }
 
 func cmdTop(cfg *config.Config) *cobra.Command {
-	c := *cfg
 	return &cobra.Command{
 		Use:   "top",
 		Short: "Show current usage against requests",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			c := *cfg
 			if c.Duration == config.Default().Duration {
 				c.Duration = 0
 			}

@@ -5,7 +5,7 @@ COMMIT := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 DATE := $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 LDFLAGS := -X main.version=$(VERSION) -X main.commit=$(COMMIT) -X main.date=$(DATE)
 
-.PHONY: all build test race bench lint fmt tidy integration e2e
+.PHONY: all build test race bench lint fmt tidy integration e2e docscheck website
 
 all: test build
 
@@ -44,3 +44,9 @@ integration:
 
 e2e:
 	bash scripts/kind-disposable.sh
+
+docscheck:
+	python3 scripts/check-docs.py
+
+website:
+	python3 scripts/check-website.py
