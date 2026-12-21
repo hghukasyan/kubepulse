@@ -1,6 +1,6 @@
 # BPF programs
 
-Phase 2 will add optional CO-RE programs for scheduler latency, context
-switches, off-CPU time, block I/O, and page faults.
+eBPF collectors are experimental and live on `feat/ebpf-kernel-telemetry`.
+This branch does not compile or load BPF programs.
 
-Phase 1 does not compile or load eBPF programs.
+The supported telemetry path is the Linux node agent reading cgroup v2 and PSI.

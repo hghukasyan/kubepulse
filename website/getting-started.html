@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Getting Started · KubePulse</title>
+    <meta name="description" content="Build KubePulse, run the labeled demo fixtures, and inspect a cluster without mutating workloads.">
+    <link rel="canonical" href="https://hghukasyan.github.io/kubepulse/getting-started.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Getting Started · KubePulse">
+    <meta property="og:description" content="Install KubePulse and run the read-only preview workflow.">
+    <meta property="og:url" content="https://hghukasyan.github.io/kubepulse/getting-started.html">
+    <meta property="og:image" content="https://hghukasyan.github.io/kubepulse/assets/social-preview.png">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="css/site.css">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="index.html">
+          <img class="logo-light" src="assets/logo-mark.png" alt="" width="36" height="36">
+          <img class="logo-dark" src="assets/logo-on-dark.png" alt="" width="36" height="36">
+          KubePulse
+        </a>
+        <nav class="nav" id="site-nav" data-nav aria-label="Primary">
+          <a href="index.html">Overview</a>
+          <a href="getting-started.html" aria-current="page">Getting Started</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="documentation.html">Documentation</a>
+          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a>
+        </nav>
+        <button class="theme-toggle" type="button" data-theme-toggle>Dark</button>
+        <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+      </div>
+    </header>
+
+    <main id="content" class="wrap">
+      <div class="page-head">
+        <p class="kicker">Getting Started</p>
+        <h1>Run the preview locally.</h1>
+        <p class="lede">Build the CLI, inspect labeled demo fixtures, then point KubePulse at a cluster you control.</p>
+      </div>
+
+      <section class="section">
+        <h2>Build</h2>
+        <div class="term">
+          <div class="term-label"><span>local build</span></div>
+          <pre>git clone https://github.com/hghukasyan/kubepulse.git
+cd kubepulse
+make build
+./bin/kubepulse version</pre>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Synthetic demo</h2>
+        <p class="section-lede">These commands use labeled fixtures. They are not live cluster measurements.</p>
+        <div class="term">
+          <div class="term-label"><span>demo workflow</span></div>
+          <pre>./bin/kubepulse doctor --demo
+./bin/kubepulse top --demo
+./bin/kubepulse recommend --demo
+./bin/kubepulse optimize --demo --dry-run
+./bin/kubepulse cost --demo --pricing examples/pricing.json</pre>
+        </div>
+        <p class="section-lede">Estimated savings are not realized savings. The demo cost command reports estimated hourly savings of $0.0960 and realized hourly savings of $0.0000.</p>
+      </section>
+
+      <section class="section">
+        <h2>Cluster workflow</h2>
+        <div class="term">
+          <div class="term-label"><span>read-only cluster inspection</span></div>
+          <pre>kubepulse doctor
+kubepulse scan
+kubepulse recommend --window 24h
+kubepulse optimize --dry-run
+kubepulse cost --pricing examples/pricing.json</pre>
+        </div>
+        <p class="section-lede"><code>optimize</code>, <code>consolidate</code>, and <code>simulate remove-node</code> require <code>--dry-run</code>.</p>
+      </section>
+
+      <section class="section">
+        <h2>Helm</h2>
+        <div class="term">
+          <div class="term-label"><span>node agent</span></div>
+          <pre>helm install kubepulse deploy/helm/kubepulse --namespace kubepulse --create-namespace</pre>
+        </div>
+        <p class="section-lede">The default chart image is <code>kubepulse/agent:0.1.0-preview</code>. Load it into the cluster or override <code>agent.image</code>. The agent runs as non-root UID 65532.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>KubePulse · Less waste. More performance.</div>
+        <div>
+          <a href="documentation.html">Documentation</a> ·
+          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a> ·
+          Apache License 2.0
+        </div>
+      </div>
+    </footer>
+    <script src="js/site.js"></script>
+  </body>
+</html>

@@ -1,0 +1,48 @@
+name: Website
+
+on:
+  pull_request:
+    paths:
+      - "website/**"
+      - "scripts/check-website.py"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy the validated website to GitHub Pages
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate website
+        run: python3 scripts/check-website.py
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate website
+        run: python3 scripts/check-website.py
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: website
+      - id: deployment
+        uses: actions/deploy-pages@v4

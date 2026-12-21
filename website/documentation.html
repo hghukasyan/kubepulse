@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Documentation · KubePulse</title>
+    <meta name="description" content="KubePulse installation, architecture, security, benchmark, and experimental-component documentation.">
+    <link rel="canonical" href="https://hghukasyan.github.io/kubepulse/documentation.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Documentation · KubePulse">
+    <meta property="og:description" content="Installation, architecture, security, and benchmark documentation for KubePulse.">
+    <meta property="og:url" content="https://hghukasyan.github.io/kubepulse/documentation.html">
+    <meta property="og:image" content="https://hghukasyan.github.io/kubepulse/assets/social-preview.png">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="css/site.css">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="index.html">
+          <img class="logo-light" src="assets/logo-mark.png" alt="" width="36" height="36">
+          <img class="logo-dark" src="assets/logo-on-dark.png" alt="" width="36" height="36">
+          KubePulse
+        </a>
+        <nav class="nav" id="site-nav" data-nav aria-label="Primary">
+          <a href="index.html">Overview</a>
+          <a href="getting-started.html">Getting Started</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="documentation.html" aria-current="page">Documentation</a>
+          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a>
+        </nav>
+        <button class="theme-toggle" type="button" data-theme-toggle>Dark</button>
+        <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+      </div>
+    </header>
+
+    <main id="content" class="wrap">
+      <div class="page-head">
+        <p class="kicker">Documentation</p>
+        <h1>Technical notes live with the source.</h1>
+        <p class="lede">The project website is a public overview. Detailed engineering documents stay in the repository.</p>
+      </div>
+
+      <section class="section">
+        <h2>Product</h2>
+        <ul class="doc-list">
+          <li><a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/install.md">Installation</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/troubleshooting.md">Troubleshooting</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/architecture/overview.md">Architecture</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/architecture/security.md">Security</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/architecture/cost-optimization.md">Cost optimization</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/experimental.md">Experimental assembly and eBPF</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/releases/v0.1.0-preview.md">v0.1.0 preview notes</a></li>
+        </ul>
+      </section>
+
+      <section class="section">
+        <h2>Benchmarks and records</h2>
+        <ul class="doc-list">
+          <li><a href="benchmarks.html">Website benchmark summary</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/benchmarks/preview.md">Preview methodology and results</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/tree/feat/cost-optimization-engine/docs/decisions">Architecture decision records</a></li>
+          <li><a href="https://github.com/hghukasyan/kubepulse/tree/feat/cost-optimization-engine/docs/reports">Engineering reports</a></li>
+        </ul>
+      </section>
+
+      <section class="section">
+        <h2>Safety model</h2>
+        <ul class="plain-list">
+          <li>Read-only workload analysis.</li>
+          <li>No automatic node termination.</li>
+          <li>No application resource mutations.</li>
+          <li>Consolidation is dry-run only.</li>
+          <li>eBPF remains on a separate experimental branch.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>KubePulse · Less waste. More performance.</div>
+        <div>
+          <a href="getting-started.html">Getting Started</a> ·
+          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a> ·
+          Apache License 2.0
+        </div>
+      </div>
+    </footer>
+    <script src="js/site.js"></script>
+  </body>
+</html>

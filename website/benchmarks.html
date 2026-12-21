@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Benchmarks · KubePulse</title>
+    <meta name="description" content="KubePulse placement benchmarks on a synthetic 5,000-node, 100,000-pod dataset, compared against KubePulse's own original reference solver.">
+    <link rel="canonical" href="https://hghukasyan.github.io/kubepulse/benchmarks.html">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Benchmarks · KubePulse">
+    <meta property="og:description" content="Transparent KubePulse solver timings on a synthetic 5,000-node, 100,000-pod dataset.">
+    <meta property="og:url" content="https://hghukasyan.github.io/kubepulse/benchmarks.html">
+    <meta property="og:image" content="https://hghukasyan.github.io/kubepulse/assets/social-preview.png">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="css/site.css">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="index.html">
+          <img class="logo-light" src="assets/logo-mark.png" alt="" width="36" height="36">
+          <img class="logo-dark" src="assets/logo-on-dark.png" alt="" width="36" height="36">
+          KubePulse
+        </a>
+        <nav class="nav" id="site-nav" data-nav aria-label="Primary">
+          <a href="index.html">Overview</a>
+          <a href="getting-started.html">Getting Started</a>
+          <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+          <a href="documentation.html">Documentation</a>
+          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a>
+        </nav>
+        <button class="theme-toggle" type="button" data-theme-toggle>Dark</button>
+        <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+      </div>
+    </header>
+
+    <main id="content" class="wrap">
+      <div class="page-head">
+        <p class="kicker">Benchmarks</p>
+        <h1>Measured against KubePulse itself.</h1>
+        <p class="lede">These numbers compare KubePulse solvers on a synthetic dataset. They are not a comparison with Karpenter, the Kubernetes scheduler, or any other project.</p>
+      </div>
+
+      <section class="section">
+        <h2>Unconstrained placement</h2>
+        <p class="section-lede">Dataset: 5,000 simulated nodes and 100,000 pods. Hardware: Darwin ARM64, Apple M4, Go 1.27.</p>
+        <div class="chart" aria-label="Unconstrained solver times">
+          <div class="bar-row">
+            <div>Reference implementation</div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+            <div>121.7 s</div>
+          </div>
+          <div class="bar-row">
+            <div>Indexed placement engine</div>
+            <div class="bar-track"><div class="bar-fill accent" style="width:2.83%"></div></div>
+            <div>3.44 s</div>
+          </div>
+          <div class="bar-row">
+            <div>Best-first optimized engine</div>
+            <div class="bar-track"><div class="bar-fill accent" style="width:1.92%"></div></div>
+            <div>2.34 s</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Solver</th>
+                <th class="num">Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Original reference solver</td>
+                <td class="num">121.7 s</td>
+              </tr>
+              <tr>
+                <td>Indexed solver</td>
+                <td class="num">3.44 s</td>
+              </tr>
+              <tr>
+                <td>Best-first optimized solver</td>
+                <td class="num">2.34 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="section-lede">The approximately 52x improvement is <code>121.7 s / 2.34 s</code> against KubePulse's own original reference implementation on this synthetic workload.</p>
+      </section>
+
+      <section class="section">
+        <h2>Constrained workloads</h2>
+        <p class="section-lede">The unconstrained case does not represent affinity, taints, topology, or capacity pressure. Constrained results are reported separately.</p>
+        <div class="chart" aria-label="Constrained placement times on Darwin ARM64">
+          <div class="bar-row">
+            <div>Constrained 100 nodes / 1,000 pods</div>
+            <div class="bar-track"><div class="bar-fill" style="width:11.7%"></div></div>
+            <div>557–593 ms</div>
+          </div>
+          <div class="bar-row">
+            <div>Constrained 200 nodes / 2,000 pods</div>
+            <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+            <div>4.94–5.00 s</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Case</th>
+                <th class="num">Darwin ARM64</th>
+                <th class="num">Isolated Linux ARM64 VM</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Constrained 100 / 1,000</td>
+                <td class="num">557–593 ms</td>
+                <td class="num">648 ms</td>
+              </tr>
+              <tr>
+                <td>Constrained 200 / 2,000</td>
+                <td class="num">4.94–5.00 s</td>
+                <td class="num">5.20 s</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Methodology and limitations</h2>
+        <ul class="plain-list">
+          <li>Hardware for the headline unconstrained numbers: Darwin ARM64, Apple M4, Go 1.27.</li>
+          <li>Dataset sizes: 5,000 simulated nodes and 100,000 pods for the 52x figure; smaller unconstrained cases are recorded in the preview notes.</li>
+          <li>The indexed 3.44 s figure and the best-first 2.30–2.38 s range come from KubePulse's own placement path. Best-first is reported as approximately 2.34 s.</li>
+          <li>Native Linux GitHub runner numbers are host-specific and documented separately.</li>
+          <li>Native assembly is experimental and disabled by default. End-to-end placement did not show a repeatable improvement, so portable Go remains the default.</li>
+          <li>These measurements are synthetic. They are not production savings claims.</li>
+        </ul>
+        <p class="section-lede">Full notes: <a href="https://github.com/hghukasyan/kubepulse/blob/feat/cost-optimization-engine/docs/benchmarks/preview.md">preview benchmarks</a>.</p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>KubePulse · Less waste. More performance.</div>
+        <div>
+          <a href="documentation.html">Documentation</a> ·
+          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a> ·
+          Apache License 2.0
+        </div>
+      </div>
+    </footer>
+    <script src="js/site.js"></script>
+  </body>
+</html>

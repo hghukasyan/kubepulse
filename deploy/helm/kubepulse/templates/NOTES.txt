@@ -1,4 +1,5 @@
 KubePulse agent installed.
+Less waste. More performance.
 
 Default RBAC does not grant nodes/proxy, exec, attach, Secret access, or mutation.
 Telemetry mode: {{ .Values.telemetry.mode }}
