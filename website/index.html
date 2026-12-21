@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>KubePulse · Kubernetes cost optimization</title>
+    <meta name="description" content="A high-performance, cloud-agnostic Kubernetes cost optimization engine. Identify wasted resources, simulate node consolidation, and estimate infrastructure savings before changing your cluster.">
+    <meta name="theme-color" content="#062A50">
+    <link rel="canonical" href="https://hghukasyan.github.io/kubepulse/">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="KubePulse">
+    <meta property="og:description" content="Less waste. More performance. A high-performance, cloud-agnostic Kubernetes cost optimization engine.">
+    <meta property="og:url" content="https://hghukasyan.github.io/kubepulse/">
+    <meta property="og:image" content="https://hghukasyan.github.io/kubepulse/assets/social-preview.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="KubePulse">
+    <meta name="twitter:description" content="Less waste. More performance.">
+    <meta name="twitter:image" content="https://hghukasyan.github.io/kubepulse/assets/social-preview.png">
+    <link rel="icon" href="assets/favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" href="assets/favicon-32.png" sizes="32x32">
+    <link rel="icon" type="image/png" href="assets/favicon-16.png" sizes="16x16">
+    <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+    <link rel="stylesheet" href="css/site.css">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="index.html">
+          <img class="logo-light" src="assets/logo-mark.png" alt="" width="36" height="36">
+          <img class="logo-dark" src="assets/logo-on-dark.png" alt="" width="36" height="36">
+          KubePulse
+        </a>
+        <nav class="nav" id="site-nav" data-nav aria-label="Primary">
+          <a href="index.html" aria-current="page">Overview</a>
+          <a href="getting-started.html">Getting Started</a>
+          <a href="benchmarks.html">Benchmarks</a>
+          <a href="documentation.html">Documentation</a>
+          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a>
+        </nav>
+        <button class="theme-toggle" type="button" data-theme-toggle>Dark</button>
+        <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="site-nav">Menu</button>
+      </div>
+    </header>
+
+    <main id="content">
+      <section class="hero wrap">
+        <div class="hero-grid">
+          <div>
+            <img class="hero-logo logo-light" src="assets/logo-mark.png" alt="KubePulse manta ray logo" width="104" height="104">
+            <img class="hero-logo logo-dark" src="assets/logo-on-dark.png" alt="KubePulse manta ray logo" width="104" height="104">
+          </div>
+          <div>
+            <p class="kicker">Less waste. More performance.</p>
+            <h1>Optimize your Kubernetes infrastructure.</h1>
+            <p class="lede">Identify wasted resources, simulate node consolidation, and estimate infrastructure savings before changing your cluster.</p>
+            <div class="actions">
+              <a class="btn btn-primary" href="getting-started.html">Get Started</a>
+              <a class="btn btn-secondary" href="https://github.com/hghukasyan/kubepulse">View on GitHub</a>
+            </div>
+            <p class="meta">v0.1.0 preview · Apache-2.0 · read-only analysis · no SaaS required</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="wrap">
+          <p class="kicker">Capabilities</p>
+          <h2>Working features in this preview.</h2>
+          <p class="section-lede">KubePulse reports observations and simulations. It does not apply resource changes or remove nodes.</p>
+          <ul class="cap-list">
+            <li>
+              <h3>Resource intelligence</h3>
+              <p>Discover workloads and compare current CPU and memory usage with requested capacity.</p>
+            </li>
+            <li>
+              <h3>CPU and memory rightsizing</h3>
+              <p>Produce explainable request recommendations and withhold changes when evidence is incomplete.</p>
+            </li>
+            <li>
+              <h3>Node consolidation simulation</h3>
+              <p>Estimate which nodes could drain, which pods would move, and which constraints block the move.</p>
+            </li>
+            <li>
+              <h3>Scheduling constraint analysis</h3>
+              <p>Surface PodDisruptionBudget, affinity, local-volume, and related placement blockers.</p>
+            </li>
+            <li>
+              <h3>Cost estimation</h3>
+              <p>Apply user-provided prices. Estimated savings stay labeled as estimates. Realized savings remain zero in simulation.</p>
+            </li>
+            <li>
+              <h3>Cloud-independent operation</h3>
+              <p>Run against any cluster with a kubeconfig. KubePulse does not depend on a cloud billing API.</p>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" id="playground">
+        <div class="wrap">
+          <p class="kicker">Terminal playground</p>
+          <h2>Inspect a synthetic cluster.</h2>
+          <p class="notice">The playground uses synthetic data and executes no real Kubernetes operations. Output matches <code>kubepulse</code> demo fixtures.</p>
+          <div class="playground" data-playground>
+            <div class="playground-controls">
+              <button type="button" data-example="top" aria-pressed="true">kubepulse top --demo</button>
+              <button type="button" data-example="recommend" aria-pressed="false">kubepulse recommend --demo</button>
+              <button type="button" data-example="optimize" aria-pressed="false">kubepulse optimize --demo --dry-run</button>
+              <button type="button" data-run>Run</button>
+            </div>
+            <div class="term">
+              <div class="term-label">
+                <span data-command>kubepulse top --demo</span>
+                <span>synthetic fixture</span>
+              </div>
+              <pre data-output></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="architecture">
+        <div class="wrap">
+          <p class="kicker">Architecture</p>
+          <h2>From telemetry to a dry-run plan.</h2>
+          <p class="section-lede">The CLI and Linux node agent feed a local analysis path. No external control plane is required.</p>
+          <div class="arch" role="img" aria-label="Kubernetes API and Node Agent feed the Telemetry Engine, then the Recommendation Engine, Optimization Simulator, and Cost Analysis">
+            <div class="arch-step">Kubernetes API + Node Agent</div>
+            <div class="arch-arrow" aria-hidden="true">|</div>
+            <div class="arch-step">Telemetry Engine</div>
+            <div class="arch-arrow" aria-hidden="true">|</div>
+            <div class="arch-step">Recommendation Engine</div>
+            <div class="arch-arrow" aria-hidden="true">|</div>
+            <div class="arch-step">Optimization Simulator</div>
+            <div class="arch-arrow" aria-hidden="true">|</div>
+            <div class="arch-step">Cost Analysis</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="security">
+        <div class="wrap">
+          <p class="kicker">Security</p>
+          <h2>Read-only by default.</h2>
+          <ul class="sec-list">
+            <li>Read-only workload analysis.</li>
+            <li>No automatic node termination.</li>
+            <li>No application resource mutations.</li>
+            <li>Default agent runs as non-root UID 65532.</li>
+            <li>No mandatory SaaS connection.</li>
+            <li>Consolidation requires <code>--dry-run</code>.</li>
+          </ul>
+          <p class="section-lede">Direct cgroup and PSI reads require the Linux agent. Native assembly is experimental and disabled by default. eBPF collectors are not part of this preview.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap footer-grid">
+        <div>KubePulse · Less waste. More performance.</div>
+        <div>
+          <a href="documentation.html">Documentation</a> ·
+          <a href="https://github.com/hghukasyan/kubepulse">GitHub</a> ·
+          Apache License 2.0
+        </div>
+      </div>
+    </footer>
+    <script src="js/site.js"></script>
+  </body>
+</html>

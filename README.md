@@ -1,21 +1,42 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-on-dark.png">
+    <img src="assets/logo-mark.png" alt="KubePulse manta ray logo" width="72" height="72">
+  </picture>
+</p>
+
 # KubePulse
 
-**KubePulse — A high-performance, cloud-agnostic Kubernetes cost optimization engine.**
+**Less waste. More performance.**
+
+A high-performance, cloud-agnostic Kubernetes cost optimization engine.
+
+[![CI](https://github.com/hghukasyan/kubepulse/actions/workflows/ci.yml/badge.svg)](https://github.com/hghukasyan/kubepulse/actions/workflows/ci.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Preview](https://img.shields.io/badge/release-v0.1.0--preview-062A50.svg)](docs/releases/v0.1.0-preview.md)
 
 KubePulse discovers workloads, reads Kubernetes and Linux telemetry, and
-produces explainable rightsizing and consolidation advice. It estimates cost
-from user-provided prices. It does not require Prometheus, Grafana, a
-database, or a SaaS backend.
+recommends rightsizing and consolidation. It estimates cost from prices you
+provide. It does not require Prometheus, Grafana, a database, or a SaaS
+backend.
 
-This is a **read-only preview**. KubePulse never mutates application
-workloads and never terminates nodes.
+This is a read-only preview. KubePulse does not mutate application workloads
+or terminate nodes.
 
 ## Terminal demonstration
 
-The commands below use labeled synthetic fixtures. They are not live cluster
+These commands use labeled synthetic fixtures. They are not live cluster
 measurements.
 
 ```text
+$ kubepulse doctor --demo
+OK    runtime                 darwin/arm64 go1.27.0
+WARN  cgroup v2               not available on this host; Linux agent required for direct cgroup reads
+WARN  psi                     PSI not available on this host
+OK    ebpf                    eBPF requires Linux; eBPF collectors are experimental and are not loaded on this branch
+OK    demo                    demo mode uses labeled synthetic fixtures
+next: kubepulse scan
+
 $ kubepulse recommend --demo
 DEMO MODE: synthetic fixtures, not live cluster measurements
 WORKLOAD     CONTAINER  CPU REQ  CPU REC  MEM REQ  MEM REC  CONF    RISK
@@ -25,236 +46,147 @@ worker       app        2000m    44m      4Gi      1688Mi   medium  LOW
 withheld payments/app: observed memory peaks do not justify changing the request
 next: kubepulse optimize --dry-run
 
-$ kubepulse optimize --dry-run --demo
+$ kubepulse optimize --demo --dry-run
 DEMO MODE: synthetic fixtures, not live cluster measurements
 read-only simulation; no workloads or nodes are mutated
 potentially removable nodes: worker-c, worker-e
 blocked worker-a:
     pod disruption budget prod/api would be violated
-blocked worker-d:
-    prod/cache-1 cannot be placed: local or hostPath volume cannot move to another node
-blocked worker-f:
-    batch/infer-1 cannot be placed: required node affinity does not match
+blocked worker-b:
+    pod disruption budget prod/api would be violated
 realized hourly savings: $0.0000
 
 $ kubepulse cost --demo --pricing examples/pricing.json
 realized hourly savings: $0.0000
 estimated hourly savings: $0.0960 (not realized)
-cost: node worker-e is prepaid; deleting it does not immediately save money
 ```
 
-Synthetic data is always labeled. Estimated savings are not realized savings.
+Estimated savings are not realized savings. `worker-e` is prepaid in the
+demo fixture, so emptying it does not immediately save money.
 
-## Five-minute quick start
+## Capabilities
+
+- Workload discovery and usage telemetry
+- Explainable CPU and memory request recommendations
+- Fragmentation analysis
+- Indexed placement simulation
+- Dry-run node consolidation, including PDB and affinity blockers
+- Cost estimation from user-provided prices
+
+## Quick start
 
 ```bash
-# 1. Check local and cluster access
+make build
+./bin/kubepulse doctor --demo
+./bin/kubepulse recommend --demo
+./bin/kubepulse optimize --demo --dry-run
+./bin/kubepulse cost --demo --pricing examples/pricing.json
+```
+
+Against a cluster:
+
+```bash
 kubepulse doctor
-
-# 2. Discover workloads
 kubepulse scan
-
-# 3. Review explainable rightsizing advice
 kubepulse recommend --window 24h
-
-# 4. Simulate consolidation without changing the cluster
 kubepulse optimize --dry-run
-
-# 5. Separate reclaimable capacity from estimated cost impact
 kubepulse cost --pricing examples/pricing.json
 ```
 
-To try the same workflow without a cluster:
-
-```bash
-kubepulse doctor --demo
-kubepulse scan --demo
-kubepulse recommend --demo
-kubepulse optimize --dry-run --demo
-kubepulse cost --demo --pricing examples/pricing.json
-```
-
-`optimize`, `consolidate`, and `simulate remove-node` refuse to run without
-`--dry-run`.
+`optimize`, `consolidate`, and `simulate remove-node` require `--dry-run`.
 
 ## Installation
-
-Preview binaries can be built locally:
 
 ```bash
 make build
 ./bin/kubepulse version
 ```
 
-Cross-compiled preview artifacts:
-
-| Artifact | Runtime status |
-| --- | --- |
-| Darwin ARM64 CLI | Built and executed on Apple Silicon |
-| Darwin AMD64 CLI | Cross-compiled; runtime unverified on this workstation |
-| Linux ARM64 CLI and agent | Native runtime tested |
-| Linux AMD64 CLI and agent | Native CI runtime on GitHub `ubuntu-latest` |
-| Multi-architecture agent image | Built as an unpublished OCI archive |
-| Helm chart | Lint, template, and disposable multi-node install verified |
-
-Do not treat unverified platforms as production-ready. See
-[Installation](docs/install.md).
-
-## Helm deployment
+Helm:
 
 ```bash
 helm install kubepulse deploy/helm/kubepulse --namespace kubepulse --create-namespace
-kubepulse doctor --telemetry-namespace kubepulse
-kubepulse scan --telemetry-namespace kubepulse
-kubepulse recommend --window 24h --telemetry-namespace kubepulse
 ```
 
-The default chart image is local: `kubepulse/agent:0.1.0-preview`. Load that
-image into the cluster or override `agent.image`. The agent runs as UID
-65532 and publishes bounded ConfigMaps only in the release namespace.
+The default chart image is `kubepulse/agent:0.1.0-preview`. Load it into the
+cluster or override `agent.image`. See [Installation](docs/install.md).
 
-## Offline mode
+## Usage
 
 ```bash
-kubepulse-agent --once --cluster-id "$CLUSTER_ID" --node-name "$NODE" --output node.json
-kubepulse scan --write-snapshot inventory.json --telemetry inventory
+kubepulse top --demo
+kubepulse fragmentation --demo
+kubepulse simulate remove-node worker-c --demo --dry-run
+```
+
+Offline analysis:
+
+```bash
 kubepulse recommend --from-snapshot inventory.json --from-agent-snapshot node.json --telemetry agent --disable-cluster-telemetry
-kubepulse optimize --dry-run --from-snapshot inventory.json
 ```
 
-Offline snapshots used for consolidation must include cluster-wide pods and
-scheduling inventory.
+Pricing is user-provided. Prepaid nodes do not produce immediate savings when
+removed in simulation. See [examples/pricing.json](examples/pricing.json).
 
-## Resource recommendations
+## Benchmarks
 
-`kubepulse recommend` emits CPU and memory request advice with confidence,
-risk, and withheld reasons. Memory limits are never reduced. Recommendations
-are withheld when evidence is incomplete, stale, or too close to the current
-request.
+Dataset: 5,000 simulated nodes and 100,000 pods. Darwin ARM64, Apple M4, Go 1.27.
 
-`kubepulse scan` reports discovery counts and whether usage samples exist.
-Without samples, later recommendations stay withheld.
+| Solver | Time |
+| --- | ---: |
+| Original reference solver | 121.7 s |
+| Indexed solver | 3.44 s |
+| Best-first optimized solver | 2.34 s |
 
-## Consolidation simulation
+The approximately 52x improvement is `121.7 s / 2.34 s` against KubePulse's
+own original reference implementation on that synthetic workload.
 
-```bash
-kubepulse optimize --dry-run
-kubepulse consolidate --dry-run
-kubepulse simulate remove-node worker-01 --dry-run
-kubepulse fragmentation
-```
+Constrained workloads are reported separately. On the same host, constrained
+100-node / 1,000-pod placement took 557–593 ms. Native assembly is
+experimental and disabled by default.
 
-The simulator reports underutilized nodes, potentially removable nodes,
-blocked drains, and the placement of movable pods. A node is never reported
-as safely removable from CPU and RAM alone.
-
-Supported constraints include CPU and memory requests, extended resources,
-allocatable capacity and headroom, DaemonSet overhead, node selectors,
-required node affinity, taints and tolerations, required pod affinity and
-anti-affinity, `DoNotSchedule` topology spread, PodDisruptionBudgets,
-persistent-volume pinning, and host ports.
-
-Unsupported constraints block placement or lower confidence. See
-[Cost optimization](docs/architecture/cost-optimization.md).
-
-## Cloud pricing configuration
-
-KubePulse never ships cloud list prices. Pass a user-provided file:
-
-```json
-{
-  "currency": "USD",
-  "nodePlans": {
-    "worker-a": {"hourly": 0.192, "billing": "hourly"},
-    "worker-e": {"hourly": 0.096, "billing": "prepaid"}
-  }
-}
-```
-
-Hourly, monthly, dedicated, spot, and prepaid plans are distinguished.
-Deleting a prepaid node does not immediately save money. Realized hourly
-savings remain `$0.0000` in simulation.
-
-## Security model
-
-- Inventory access is read-only.
-- Default RBAC does not grant `nodes/proxy`, exec, attach, Secret access, or
-  mutation.
-- Agent ConfigMap writes stay in the release namespace and are payload-bounded.
-- TLS verification is never disabled by default.
-- Secret values are never read.
-- Demo and synthetic data are labeled in every output path.
-- Experimental eBPF remains on `feat/ebpf-kernel-telemetry` and is not loaded
-  on this branch.
-- Native assembly kernels exist for experiments and stay disabled by default.
-
-See [Security](docs/architecture/security.md).
+Details: [preview benchmarks](docs/benchmarks/preview.md).
 
 ## Architecture
 
 ```
-Kubernetes API ─┐
-agent ConfigMaps┼─► merge ─► bounded history ─► recommendations
-offline files  ─┤                         └─► dry-run consolidation
-optional kubelet┘
+Kubernetes API + Node Agent
+            |
+     Telemetry Engine
+            |
+   Recommendation Engine
+            |
+  Optimization Simulator
+            |
+      Cost Analysis
 ```
 
-The stable preview includes discovery, cgroup v2 and PSI telemetry,
-explainable recommendations, fragmentation analysis, indexed placement
-simulation, consolidation planning, and cost estimation.
+See [architecture overview](docs/architecture/overview.md).
 
-## Benchmarks
+## Security and limitations
 
-On Darwin ARM64 Apple M4 with Go 1.27, the indexed simulator completed the
-synthetic 5,000-node / 100,000-pod unconstrained workload in about 2.34 s.
-KubePulse's original reference solver completed that same synthetic workload
-in 121.7 s. That is an approximately 52x comparison against KubePulse's own
-reference implementation on that dataset. It is not a comparison with
-Karpenter, kube-scheduler, or any other product.
+- Read-only workload analysis
+- No automatic node termination
+- No application resource mutations
+- Default agent runs as non-root UID 65532
+- No mandatory SaaS connection
+- Consolidation is dry-run only
+- Consolidation covers a documented subset of kube-scheduler constraints
+- Direct cgroup and PSI reads require the Linux agent
 
-Hardware, commands, allocation counts, and constrained workloads are in
-[Phase 4.2 benchmarks](docs/benchmarks/phase-4.2.md).
-
-## Known limitations
-
-- Read-only preview: no apply, drain, or node termination.
-- Consolidation is a documented subset of kube-scheduler behavior.
-- Constrained affinity and topology workloads remain much slower than the
-  unconstrained synthetic benchmark.
-- Direct cgroup and PSI reads require a Linux agent.
-- Darwin cannot collect node cgroups locally.
-- Native AMD64 SIMD microbenchmarks must come from native AMD64 CI, not from
-  emulation.
-- Assembly and eBPF are experimental and are not part of the default path.
-- Shared DaemonSet credentials do not isolate ConfigMap writes per node.
-- Financial estimates require user-provided prices and never become realized
-  savings inside KubePulse.
-
-## Commands
-
-| Command | Purpose |
-| --- | --- |
-| `kubepulse doctor` | Check API access and telemetry sources |
-| `kubepulse scan` | Discover workloads and collect a telemetry window |
-| `kubepulse recommend` | Emit explainable rightsizing advice |
-| `kubepulse optimize --dry-run` | Simulate consolidation |
-| `kubepulse cost` | Separate reclaimable capacity from estimated savings |
-| `kubepulse top` | Show current usage against requests |
-| `kubepulse waste` | Separate requested waste from estimated savings |
-| `kubepulse fragmentation` | Report stranded capacity |
-| `kubepulse version` | Version and runtime |
+See [Security](docs/architecture/security.md) and
+[experimental components](docs/experimental.md).
 
 ## Documentation
 
+- [Documentation index](docs/README.md)
 - [Installation](docs/install.md)
-- [Security](docs/architecture/security.md)
 - [Troubleshooting](docs/troubleshooting.md)
-- [Architecture](docs/architecture/overview.md)
-- [Cost optimization](docs/architecture/cost-optimization.md)
-- [Preview benchmarks](docs/benchmarks/preview.md)
-- [Experimental assembly and eBPF](docs/experimental.md)
-- [Distribution notes](docs/distribution.md)
-- [v0.1.0 preview release notes](docs/releases/v0.1.0-preview.md)
+- [Project website](https://hghukasyan.github.io/kubepulse/)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

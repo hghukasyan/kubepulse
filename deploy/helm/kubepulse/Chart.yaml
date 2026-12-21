@@ -1,6 +1,15 @@
 apiVersion: v2
 name: kubepulse
-description: KubePulse node agent with read-only cgroup access and namespace-scoped telemetry publishing
+description: A high-performance, cloud-agnostic Kubernetes cost optimization engine
 type: application
 version: 0.1.0
 appVersion: "0.1.0"
+home: https://hghukasyan.github.io/kubepulse/
+icon: https://hghukasyan.github.io/kubepulse/assets/logo-mark.png
+sources:
+  - https://github.com/hghukasyan/kubepulse
+keywords:
+  - kubernetes
+  - cost
+  - optimization
+

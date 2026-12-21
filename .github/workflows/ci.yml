@@ -31,6 +31,10 @@ jobs:
           version: v2.16.0
       - name: RBAC validation
         run: go test ./internal/rbac -count=1
+      - name: Documentation and website checks
+        run: |
+          python3 scripts/check-docs.py
+          python3 scripts/check-website.py
 
   linux-amd64:
     runs-on: ubuntu-latest
