@@ -15,6 +15,9 @@ kubepulse optimize --dry-run
 kubepulse consolidate --dry-run
 kubepulse simulate remove-node worker-01 --dry-run
 kubepulse cost
+kubepulse compare --dry-run
+kubepulse pricing update
+kubepulse pricing list
 kubepulse fragmentation
 ```
 
@@ -23,7 +26,9 @@ Shared inputs:
 - `-n` / `-l` are accepted, but consolidation always uses cluster-wide
   remaining capacity. Other namespaces are not dropped.
 - `-o json` emits the full plan.
-- `--pricing` loads user-provided rates. No cloud list prices are shipped.
+- `--pricing` loads user-provided rates and overrides.
+- `pricing update` fetches official Hetzner Cloud and DigitalOcean catalogs
+  into a local cache (tokens via `HCLOUD_TOKEN` / `DIGITALOCEAN_TOKEN`; never logged).
 - `--from-snapshot` runs offline. Snapshots used for consolidation must include
   cluster-wide pods and scheduling inventory.
 - `--demo` uses a labeled synthetic cluster.
@@ -88,12 +93,21 @@ The report separates:
 | Reservation reduction | Allocatable minus current requests |
 | Reclaimable capacity | Unused capacity after headroom |
 | Potentially removable infrastructure | Allocatable of nodes the simulator could drain |
-| Estimated financial savings | User-priced removable nodes, only when billing can actually change |
-| Realized financial savings | Always zero in simulation |
+| Current compute cost | Sum of priced nodes (catalog or manual) |
+| Proposed compute cost | Cost after simulated removals |
+| Potential savings | Current − proposed when billing can change |
+| Actual realized savings | Always zero in simulation |
+| Pricing coverage | Fraction of nodes with a resolved price |
 
 Hourly instances, monthly VPS plans, dedicated servers, spot capacity, and
 prepaid nodes are distinguished. Deleting a prepaid node does not immediately
-save money.
+save money. Catalog prices are public list estimates, not the customer bill.
+Storage, networking, taxes, managed fees, and negotiated discounts are flagged
+as excluded unless the user supplies them.
+
+Node identity uses `spec.providerID`, instance-type / region / zone / arch
+labels, and optional overrides. Exact instance prices are refused when metadata
+is insufficient.
 
 ## Safety
 

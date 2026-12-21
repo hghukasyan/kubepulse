@@ -69,7 +69,8 @@ demo fixture, so emptying it does not immediately save money.
 - Fragmentation analysis
 - Indexed placement simulation
 - Dry-run node consolidation, including PDB and affinity blockers
-- Cost estimation from user-provided prices
+- Cost estimation from user-provided prices and official cloud catalogs (Hetzner, DigitalOcean)
+- Cross-provider informational server comparison (`compare --dry-run`)
 
 ## Quick start
 
@@ -123,8 +124,21 @@ Offline analysis:
 kubepulse recommend --from-snapshot inventory.json --from-agent-snapshot node.json --telemetry agent --disable-cluster-telemetry
 ```
 
-Pricing is user-provided. Prepaid nodes do not produce immediate savings when
-removed in simulation. See [examples/pricing.json](examples/pricing.json).
+Pricing may be user-provided (`--pricing`) and/or fetched into a local cache:
+
+```bash
+export HCLOUD_TOKEN=...          # optional; never logged
+export DIGITALOCEAN_TOKEN=...    # optional; never logged
+kubepulse pricing update
+kubepulse pricing list
+kubepulse cost --pricing examples/pricing.json
+kubepulse compare --dry-run --cpu 2 --memory-mib 2048
+```
+
+Catalog prices are public list estimates, not the customer's bill. Prepaid
+nodes do not produce immediate savings when removed in simulation. See
+[examples/pricing.json](examples/pricing.json) and
+[docs/reports/pricing-mvp-acceptance.md](docs/reports/pricing-mvp-acceptance.md).
 
 ## Benchmarks
 

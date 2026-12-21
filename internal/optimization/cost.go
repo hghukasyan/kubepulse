@@ -3,11 +3,18 @@ package optimization
 import (
 	"github.com/kubepulse/kubepulse/internal/pricing"
 	"github.com/kubepulse/kubepulse/internal/schedule"
+	"github.com/kubepulse/kubepulse/pkg/model"
 )
 
 func costView(cluster schedule.Cluster, plan Plan, prices *pricing.File) CostView {
+	return costViewResolved(cluster, plan, prices, nil, nil, pricing.ResolveOptions{})
+}
+
+func costViewResolved(cluster schedule.Cluster, plan Plan, prices *pricing.File, nodes []model.NodeInventory, catalog *pricing.Catalog, opts pricing.ResolveOptions) CostView {
 	view := CostView{
 		RealizedHourlySavings: 0,
+		ActualRealizedSavings: 0,
+		ClusterModifications:  "None",
 		Notes: []string{
 			"realized financial savings are never claimed by simulation",
 			"reservation reduction is not the same as removable infrastructure",
@@ -15,8 +22,6 @@ func costView(cluster schedule.Cluster, plan Plan, prices *pricing.File) CostVie
 	}
 	if prices != nil {
 		view.Currency = prices.Currency
-	} else {
-		view.Notes = append(view.Notes, "no pricing file was provided; financial estimates are omitted")
 	}
 	state := schedule.NewState(cluster, plan.Headroom)
 	for _, n := range cluster.Nodes {
@@ -37,28 +42,85 @@ func costView(cluster schedule.Cluster, plan Plan, prices *pricing.File) CostVie
 			view.RemovableMemoryBytes += n.Allocatable.MemoryBytes
 		}
 	}
-	if prices == nil {
+
+	if catalog != nil || prices != nil {
+		inv := nodes
+		if len(inv) == 0 {
+			inv = nodesFromCluster(cluster)
+		}
+		cat := pricing.Catalog{}
+		if catalog != nil {
+			cat = *catalog
+		}
+		est := pricing.ResolvePrices(inv, cat, prices, opts)
+		est = pricing.ApplyRemovals(est, plan.RemovableNodes)
+		applyEstimate(&view, est)
 		return view
 	}
-	var hourly float64
-	priced := true
-	for _, name := range plan.RemovableNodes {
-		h, ok, note := nodeHourly(name, cluster, prices)
-		if note != "" {
-			view.Notes = append(view.Notes, note)
-		}
-		if !ok {
-			priced = false
-			continue
-		}
-		hourly += h
-	}
-	if priced && len(plan.RemovableNodes) > 0 {
-		view.EstimatedHourlySavings = &hourly
-		monthly := hourly * 730
-		view.EstimatedMonthlySavings = &monthly
-	}
+
+	view.Notes = append(view.Notes, "no pricing file or catalog was provided; financial estimates are omitted")
 	return view
+}
+
+func applyEstimate(view *CostView, est pricing.CostEstimate) {
+	view.Currency = est.Currency
+	view.PricingCoverage = est.PricingCoverage
+	view.PricingSource = string(est.PricingSource)
+	view.SyntheticPricing = est.Synthetic
+	view.ExcludedFromEstimate = append([]string{}, est.ExcludedFromEstimate...)
+	view.Notes = append(view.Notes, est.BillingNotes...)
+	view.ActualRealizedSavings = 0
+
+	if est.PricedNodes == 0 {
+		view.Notes = append(view.Notes, "pricing coverage is 0%; dollar figures withheld")
+		return
+	}
+
+	ch, cm := est.CurrentHourly.Float(), est.CurrentMonthly.Float()
+	ph, pm := est.ProposedHourly.Float(), est.ProposedMonthly.Float()
+	sh, sm := est.PotentialHourlySavings.Float(), est.PotentialMonthlySave.Float()
+	view.CurrentHourly = &ch
+	view.CurrentMonthly = &cm
+	view.ProposedHourly = &ph
+	view.ProposedMonthly = &pm
+	view.PotentialHourlySavings = &sh
+	view.PotentialMonthlySavings = &sm
+	// Backward-compatible aliases for savings.
+	view.EstimatedHourlySavings = &sh
+	view.EstimatedMonthlySavings = &sm
+
+	src := "Provider catalog"
+	switch est.PricingSource {
+	case pricing.SourceManualFile, pricing.SourceManualOverride:
+		src = "Manual configuration"
+	case pricing.SourceCache:
+		src = "Cached provider catalog"
+	case pricing.SourceSynthetic:
+		src = "Synthetic (demo)"
+	case pricing.SourceProviderCatalog:
+		src = "Provider catalog"
+	}
+	view.PricingSource = src
+}
+
+func nodesFromCluster(cluster schedule.Cluster) []model.NodeInventory {
+	out := make([]model.NodeInventory, 0, len(cluster.Nodes))
+	for _, n := range cluster.Nodes {
+		cpu, mem := n.Allocatable.CPUMillis, n.Allocatable.MemoryBytes
+		ni := model.NodeInventory{
+			Name:   n.Name,
+			Labels: n.Labels,
+			Arch:   n.Arch,
+			Zone:   n.Zone,
+			Ready:  n.Ready,
+			Allocatable: model.ResourceValues{
+				CPUMillis:   &cpu,
+				MemoryBytes: &mem,
+			},
+		}
+		out = append(out, ni)
+	}
+	return out
 }
 
 func nodeHourly(name string, cluster schedule.Cluster, prices *pricing.File) (float64, bool, string) {
@@ -124,3 +186,4 @@ func nodePrices(cluster schedule.Cluster, prices *pricing.File) map[string]float
 	}
 	return out
 }
+

@@ -16,3 +16,4 @@
 | 0012 | Agent telemetry transport |
 | 0013 | Portable in-memory scheduler simulation |
 | 0014 | Architecture-specific kernels stay optional |
+| 0015 | Cloud pricing providers and catalog estimates |

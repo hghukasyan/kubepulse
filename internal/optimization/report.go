@@ -1,5 +1,10 @@
 package optimization
 
+import (
+	"github.com/kubepulse/kubepulse/internal/pricing"
+	"github.com/kubepulse/kubepulse/pkg/model"
+)
+
 type Confidence string
 
 const (
@@ -59,7 +64,20 @@ type CostView struct {
 	EstimatedHourlySavings        *float64 `json:"estimatedHourlySavings,omitempty"`
 	EstimatedMonthlySavings       *float64 `json:"estimatedMonthlySavings,omitempty"`
 	RealizedHourlySavings         float64  `json:"realizedHourlySavings"`
-	Notes                         []string `json:"notes"`
+	// Cloud-aware financial estimates (catalog / manual). ActualRealized remains zero in simulation.
+	CurrentHourly           *float64 `json:"currentHourlyCompute,omitempty"`
+	CurrentMonthly          *float64 `json:"currentMonthlyCompute,omitempty"`
+	ProposedHourly          *float64 `json:"proposedHourlyCompute,omitempty"`
+	ProposedMonthly         *float64 `json:"proposedMonthlyCompute,omitempty"`
+	PotentialHourlySavings  *float64 `json:"potentialHourlySavings,omitempty"`
+	PotentialMonthlySavings *float64 `json:"potentialMonthlySavings,omitempty"`
+	ActualRealizedSavings   float64  `json:"actualRealizedSavings"`
+	PricingCoverage         float64  `json:"pricingCoverage,omitempty"`
+	PricingSource           string   `json:"pricingSource,omitempty"`
+	ClusterModifications    string   `json:"clusterModifications,omitempty"`
+	ExcludedFromEstimate    []string `json:"excludedFromEstimate,omitempty"`
+	SyntheticPricing        bool     `json:"syntheticPricing,omitempty"`
+	Notes                   []string `json:"notes"`
 }
 
 type Plan struct {
@@ -85,4 +103,9 @@ type Options struct {
 	LabelSelector      string
 	Stale              bool
 	Reference          bool
+	// Catalog is an optional normalized provider catalog used with File overrides.
+	Catalog *pricing.Catalog
+	Resolve pricing.ResolveOptions
+	// SnapshotNodes preserves full node inventory (providerID, region) for pricing.
+	SnapshotNodes []model.NodeInventory
 }

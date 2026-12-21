@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 
 	"github.com/spf13/cobra"
 
@@ -73,6 +74,7 @@ func cmdSimulate(cfg *config.Config) *cobra.Command {
 func cmdCost(cfg *config.Config) *cobra.Command {
 	opts := optimization.DefaultOptions()
 	var dryRun bool
+	var cacheDir string
 	c := &cobra.Command{
 		Use:   "cost",
 		Short: "Estimate reclaimable capacity and financial impact",
@@ -80,10 +82,11 @@ func cmdCost(cfg *config.Config) *cobra.Command {
 			if !dryRun {
 				dryRun = true
 			}
-			return runOptimize(cmd, cfg, opts, nil, "cost")
+			return runOptimizeCached(cmd, cfg, opts, nil, "cost", cacheDir)
 		},
 	}
 	addOptimizeFlags(c, &opts, &dryRun)
+	c.Flags().StringVar(&cacheDir, "cache-dir", "", "pricing cache directory")
 	return c
 }
 
@@ -109,6 +112,10 @@ func addOptimizeFlags(c *cobra.Command, opts *optimization.Options, dryRun *bool
 }
 
 func runOptimize(cmd *cobra.Command, cfg *config.Config, opts optimization.Options, remove []string, mode string) error {
+	return runOptimizeCached(cmd, cfg, opts, remove, mode, "")
+}
+
+func runOptimizeCached(cmd *cobra.Command, cfg *config.Config, opts optimization.Options, remove []string, mode, cacheDir string) error {
 	snap, err := loadOptimizeSnapshot(cmd, cfg)
 	if err != nil {
 		return err
@@ -119,6 +126,11 @@ func runOptimize(cmd *cobra.Command, cfg *config.Config, opts optimization.Optio
 	}
 	opts.Namespace = cfg.Namespace
 	opts.LabelSelector = cfg.LabelSelector
+	opts.SnapshotNodes = snap.Nodes
+	if cat, ok := loadPricingCatalog(cacheDir, cfg); ok {
+		opts.Catalog = &cat
+		opts.Resolve.Synthetic = snap.Demo
+	}
 	var plan optimization.Plan
 	if len(remove) > 0 {
 		plan = optimization.SimulateRemove(snap, prices, opts, remove)
@@ -137,6 +149,9 @@ func runOptimize(cmd *cobra.Command, cfg *config.Config, opts optimization.Optio
 	_, _ = fmt.Fprintf(p.W, "solver=%s headroom=%.0f%% confidence=%s schedulingComplete=%v\n", plan.Solver, plan.Headroom*100, plan.Confidence, plan.SchedulingComplete)
 	if !plan.SchedulingComplete {
 		_, _ = fmt.Fprintln(p.W, "consolidation withheld: scheduling inventory is incomplete")
+	}
+	if mode == "cost" {
+		printCostSummary(p.W, plan)
 	}
 	if mode != "cost" && len(plan.UnderutilizedNodes) > 0 {
 		_, _ = fmt.Fprintf(p.W, "underutilized nodes: %s\n", joinOrNone(plan.UnderutilizedNodes))
@@ -173,17 +188,22 @@ func runOptimize(cmd *cobra.Command, cfg *config.Config, opts optimization.Optio
 				n.Name, n.CPUUtilization*100, n.MemoryUtilization*100, quantity.FormatCPU(n.StrandedCPUMillis), quantity.FormatMemory(n.StrandedMemoryBytes))
 		}
 	}
-	_, _ = fmt.Fprintf(p.W, "reservation reduction: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.ReservationReductionCPUMillis), quantity.FormatMemory(plan.Cost.ReservationReductionMemory))
-	_, _ = fmt.Fprintf(p.W, "reclaimable after headroom: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.ReclaimableCPUMillis), quantity.FormatMemory(plan.Cost.ReclaimableMemoryBytes))
-	_, _ = fmt.Fprintf(p.W, "potentially removable infrastructure: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.RemovableCPUMillis), quantity.FormatMemory(plan.Cost.RemovableMemoryBytes))
-	_, _ = fmt.Fprintf(p.W, "realized hourly savings: $%.4f\n", plan.Cost.RealizedHourlySavings)
-	if plan.Cost.EstimatedHourlySavings != nil {
-		_, _ = fmt.Fprintf(p.W, "estimated hourly savings: $%.4f (not realized)\n", *plan.Cost.EstimatedHourlySavings)
-	} else if mode == "cost" {
-		_, _ = fmt.Fprintln(p.W, "estimated hourly savings: omitted until --pricing is provided")
-	}
-	if plan.Cost.EstimatedMonthlySavings != nil {
-		_, _ = fmt.Fprintf(p.W, "estimated monthly savings: $%.4f (not realized)\n", *plan.Cost.EstimatedMonthlySavings)
+	if mode != "cost" {
+		_, _ = fmt.Fprintf(p.W, "reservation reduction: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.ReservationReductionCPUMillis), quantity.FormatMemory(plan.Cost.ReservationReductionMemory))
+		_, _ = fmt.Fprintf(p.W, "reclaimable after headroom: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.ReclaimableCPUMillis), quantity.FormatMemory(plan.Cost.ReclaimableMemoryBytes))
+		_, _ = fmt.Fprintf(p.W, "potentially removable infrastructure: CPU %s memory %s\n", quantity.FormatCPU(plan.Cost.RemovableCPUMillis), quantity.FormatMemory(plan.Cost.RemovableMemoryBytes))
+		_, _ = fmt.Fprintf(p.W, "realized hourly savings: $%.4f\n", plan.Cost.RealizedHourlySavings)
+		if plan.Cost.EstimatedHourlySavings != nil {
+			_, _ = fmt.Fprintf(p.W, "estimated hourly savings: $%.4f (not realized)\n", *plan.Cost.EstimatedHourlySavings)
+		}
+		if plan.Cost.EstimatedMonthlySavings != nil {
+			_, _ = fmt.Fprintf(p.W, "estimated monthly savings: $%.4f (not realized)\n", *plan.Cost.EstimatedMonthlySavings)
+		}
+		if plan.Cost.CurrentMonthly != nil {
+			printCostSummary(p.W, plan)
+		}
+	} else if plan.Cost.CurrentMonthly == nil && cfg.PricingFile == "" && opts.Catalog == nil {
+		_, _ = fmt.Fprintln(p.W, "estimated compute cost: omitted until --pricing or cached catalogs are available")
 	}
 	for _, n := range plan.Notes {
 		if n == "read-only simulation; no workloads or nodes are mutated" {
@@ -200,6 +220,39 @@ func runOptimize(cmd *cobra.Command, cfg *config.Config, opts optimization.Optio
 		_, _ = fmt.Fprintln(p.W, "next: kubepulse cost --pricing pricing.json")
 	}
 	return nil
+}
+
+func printCostSummary(w io.Writer, plan optimization.Plan) {
+	cur := plan.Cost.Currency
+	if cur == "" {
+		cur = "USD"
+	}
+	fmtMoney := func(v *float64) string {
+		if v == nil {
+			return "n/a"
+		}
+		return pricing.MoneyFromFloat(*v).Format(cur)
+	}
+	coverage := fmt.Sprintf("%.0f%%", plan.Cost.PricingCoverage*100)
+	src := plan.Cost.PricingSource
+	if src == "" {
+		src = "none"
+	}
+	mods := plan.Cost.ClusterModifications
+	if mods == "" {
+		mods = "None"
+	}
+	_, _ = fmt.Fprintf(w, "Current compute cost:       %s/month\n", fmtMoney(plan.Cost.CurrentMonthly))
+	_, _ = fmt.Fprintf(w, "Proposed compute cost:      %s/month\n", fmtMoney(plan.Cost.ProposedMonthly))
+	_, _ = fmt.Fprintf(w, "Potential savings:          %s/month\n", fmtMoney(plan.Cost.PotentialMonthlySavings))
+	_, _ = fmt.Fprintf(w, "Actual realized savings:    %s/month\n", pricing.MoneyFromFloat(plan.Cost.ActualRealizedSavings).Format(cur))
+	_, _ = fmt.Fprintf(w, "Removable nodes:            %d\n", len(plan.RemovableNodes))
+	_, _ = fmt.Fprintf(w, "Pricing coverage:           %s\n", coverage)
+	_, _ = fmt.Fprintf(w, "Pricing source:             %s\n", src)
+	_, _ = fmt.Fprintf(w, "Cluster modifications:      %s\n", mods)
+	if plan.Cost.SyntheticPricing {
+		_, _ = fmt.Fprintln(w, "SYNTHETIC: values derived from demo/fixture pricing, not a live customer bill")
+	}
 }
 
 func joinOrNone(values []string) string {

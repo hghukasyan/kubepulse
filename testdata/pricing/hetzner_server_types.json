@@ -1,0 +1,60 @@
+{
+  "server_types": [
+    {
+      "id": 1,
+      "name": "cpx11",
+      "description": "CPX11",
+      "cores": 2,
+      "memory": 2.0,
+      "disk": 40,
+      "architecture": "x86",
+      "cpu_type": "shared",
+      "prices": [
+        {
+          "location": "fsn1",
+          "price_hourly": { "net": "0.0066000000", "gross": "0.0078540000" },
+          "price_monthly": { "net": "4.3500000000", "gross": "5.1765000000" }
+        },
+        {
+          "location": "nbg1",
+          "price_hourly": { "net": "0.0066000000", "gross": "0.0078540000" },
+          "price_monthly": { "net": "4.3500000000", "gross": "5.1765000000" }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "cpx21",
+      "description": "CPX21",
+      "cores": 3,
+      "memory": 4.0,
+      "disk": 80,
+      "architecture": "x86",
+      "cpu_type": "shared",
+      "prices": [
+        {
+          "location": "fsn1",
+          "price_hourly": { "net": "0.0131000000", "gross": "0.0155890000" },
+          "price_monthly": { "net": "8.6500000000", "gross": "10.2935000000" }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "cax11",
+      "description": "CAX11",
+      "cores": 2,
+      "memory": 4.0,
+      "disk": 40,
+      "architecture": "arm",
+      "cpu_type": "shared",
+      "prices": [
+        {
+          "location": "fsn1",
+          "price_hourly": { "net": "0.0064000000", "gross": "0.0076160000" },
+          "price_monthly": { "net": "4.2500000000", "gross": "5.0575000000" }
+        }
+      ]
+    }
+  ]
+}

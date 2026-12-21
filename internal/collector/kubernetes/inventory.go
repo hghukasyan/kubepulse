@@ -175,6 +175,7 @@ func convertNode(n *corev1.Node) model.NodeInventory {
 		OSImage:             n.Status.NodeInfo.OSImage,
 		Arch:                n.Status.NodeInfo.Architecture,
 		Unschedulable:       n.Spec.Unschedulable,
+		ProviderID:          n.Spec.ProviderID,
 		ExtendedAllocatable: extendedResources(n.Status.Allocatable),
 	}
 	if n.Labels != nil {
@@ -182,6 +183,11 @@ func convertNode(n *corev1.Node) model.NodeInventory {
 			out.Zone = z
 		} else {
 			out.Zone = n.Labels["failure-domain.beta.kubernetes.io/zone"]
+		}
+		if r := n.Labels["topology.kubernetes.io/region"]; r != "" {
+			out.Region = r
+		} else {
+			out.Region = n.Labels["failure-domain.beta.kubernetes.io/region"]
 		}
 		if out.Arch == "" {
 			out.Arch = n.Labels["kubernetes.io/arch"]

@@ -90,6 +90,8 @@ type NodeInventory struct {
 	Taints              []Taint           `json:"taints,omitempty"`
 	Unschedulable       bool              `json:"unschedulable,omitempty"`
 	Zone                string            `json:"zone,omitempty"`
+	Region              string            `json:"region,omitempty"`
+	ProviderID          string            `json:"providerID,omitempty"`
 	ExtendedAllocatable map[string]int64  `json:"extendedAllocatable,omitempty"`
 	LocalStorageBytes   *int64            `json:"localStorageBytes,omitempty"`
 }

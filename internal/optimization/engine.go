@@ -33,7 +33,11 @@ func AnalyzeWithStats(snap *model.Snapshot, prices *pricing.File, opts Options) 
 		eng.SetPrices(nodePrices(cluster, prices))
 	}
 	removed := map[string]struct{}{}
-	for _, name := range rankedCandidates(plan.Fragmentation) {
+	candidates := rankedCandidates(plan.Fragmentation)
+	if prices != nil || opts.Catalog != nil {
+		candidates = rankedCandidatesCostAware(plan.Fragmentation, nodePrices(cluster, prices))
+	}
+	for _, name := range candidates {
 		if _, done := removed[name]; done {
 			continue
 		}
@@ -62,7 +66,7 @@ func AnalyzeWithStats(snap *model.Snapshot, prices *pricing.File, opts Options) 
 		}
 		plan.Blocked = append(plan.Blocked, cand)
 	}
-	plan.Cost = costView(cluster, plan, prices)
+	plan.Cost = costViewResolved(cluster, plan, prices, opts.SnapshotNodes, opts.Catalog, opts.Resolve)
 	stats := schedule.Stats{}
 	if opts.Reference && state != nil {
 		stats = state.Stats
@@ -121,7 +125,7 @@ func SimulateRemove(snap *model.Snapshot, prices *pricing.File, opts Options, no
 	} else {
 		plan.Blocked = []Candidate{cand}
 	}
-	plan.Cost = costView(cluster, plan, prices)
+	plan.Cost = costViewResolved(cluster, plan, prices, opts.SnapshotNodes, opts.Catalog, opts.Resolve)
 	plan.Notes = append(plan.Notes, "simulate remove-node is a dry-run placement study")
 	return plan
 }
@@ -169,8 +173,44 @@ func baseline(snap *model.Snapshot, prices *pricing.File, opts Options) (Plan, s
 			plan.UnderutilizedNodes = append(plan.UnderutilizedNodes, n.Name)
 		}
 	}
-	plan.Cost = costView(cluster, plan, prices)
+	plan.Cost = costViewResolved(cluster, plan, prices, opts.SnapshotNodes, opts.Catalog, opts.Resolve)
 	return plan, cluster, state, opts
+}
+
+func rankedCandidatesCostAware(nodes []NodeView, prices map[string]float64) []string {
+	type pair struct {
+		name   string
+		util   float64
+		cost   float64
+		priced bool
+	}
+	var rows []pair
+	for _, n := range nodes {
+		if n.ControlPlane || !n.Ready {
+			continue
+		}
+		p := pair{name: n.Name, util: n.CPUUtilization + n.MemoryUtilization}
+		if c, ok := prices[n.Name]; ok {
+			p.cost = c
+			p.priced = true
+		}
+		rows = append(rows, p)
+	}
+	sort.Slice(rows, func(i, j int) bool {
+		a, b := rows[i], rows[j]
+		if a.util != b.util {
+			return a.util < b.util
+		}
+		if a.priced && b.priced && a.cost != b.cost {
+			return a.cost > b.cost
+		}
+		return a.name < b.name
+	})
+	names := make([]string, 0, len(rows))
+	for _, r := range rows {
+		names = append(names, r.name)
+	}
+	return names
 }
 
 func evaluateRemovalIndexed(cluster schedule.Cluster, eng *index.Engine, opts Options, prices *pricing.File, nodes []string, keep bool, ignored *[]string) Candidate {
