@@ -95,7 +95,7 @@ Cross-compiled preview artifacts:
 | Linux ARM64 CLI and agent | Native runtime tested |
 | Linux AMD64 CLI and agent | Native CI runtime on GitHub `ubuntu-latest` |
 | Multi-architecture agent image | Built as an unpublished OCI archive |
-| Helm chart | Lint and template verified |
+| Helm chart | Lint, template, and disposable multi-node install verified |
 
 Do not treat unverified platforms as production-ready. See
 [Installation](docs/install.md).

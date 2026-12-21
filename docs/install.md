@@ -9,7 +9,7 @@
 | Linux ARM64 CLI and agent | Native runtime tested |
 | Linux AMD64 CLI and agent | Native GitHub Actions runtime |
 | Multi-architecture agent image | Unpublished OCI archive |
-| Helm chart | Lint and template verified; live install requires a disposable cluster |
+| Helm chart | Lint, template, and disposable multi-node Kind install verified |
 
 ## Local build
 

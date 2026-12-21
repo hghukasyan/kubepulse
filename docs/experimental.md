@@ -8,8 +8,10 @@ Portable Go kernels are the default. Optional ARM64 NEON and AMD64 AVX2/POPCNT
 kernels exist behind runtime feature detection and remain disabled unless
 explicitly enabled in tests.
 
-Microbenchmarks can show isolated speedups. End-to-end placement did not show
-a repeatable improvement, so assembly stays off by default.
+Native AMD64 microbenchmarks showed mixed isolated results: bitwise AND/ANDNOT
+were faster, while FilterCapacity and CandidateMask were slower than portable
+Go. End-to-end placement did not show a repeatable improvement, so assembly
+stays off by default.
 
 Native AMD64 correctness and microbenchmarks must come from native AMD64
 hardware or GitHub `ubuntu-latest`. Emulation is not native evidence.
