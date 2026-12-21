@@ -14,3 +14,4 @@
 | 0010 | Differentiation from existing tools |
 | 0011 | Explicit telemetry modes |
 | 0012 | Agent telemetry transport |
+| 0013 | Portable in-memory scheduler simulation |

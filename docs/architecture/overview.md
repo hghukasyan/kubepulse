@@ -13,10 +13,10 @@ Tagline: **Less waste. More performance.**
 | Sensor | Collect inventory and telemetry | Implemented |
 | Analysis | Aggregate, classify, score evidence | Implemented |
 | Recommendation | Produce explainable rightsizing advice | Implemented |
-| Optimization | Placement, consolidation, mutation | Interfaces only |
+| Optimization | Placement, consolidation, mutation | Read-only simulation MVP |
 
 Automatic production mutation is out of scope until Phase 5 and always
-requires explicit opt-in.
+requires explicit opt-in. Phase 4 emits dry-run consolidation plans only.
 
 ## Runtime shapes
 
@@ -63,4 +63,6 @@ optional kubelet┘
 - [Telemetry transport](../decisions/0012-telemetry-transport.md)
 - [Phase 1.2 review](phase-1.2-review.md)
 - [Phase 1.2 acceptance](phase-1.2-acceptance.md)
+- [Cost optimization](cost-optimization.md)
+- [Phase 4 acceptance](phase-4-acceptance.md)
 - [Architecture decision records](../decisions/)

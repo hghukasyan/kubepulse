@@ -20,12 +20,13 @@ type InventoryOptions struct {
 }
 
 type Inventory struct {
-	Cluster   model.ClusterIdentity
-	Nodes     []model.NodeInventory
-	Pods      []model.PodInventory
-	Workloads []model.WorkloadInventory
-	HPAs      map[string]string
-	VPAs      map[string]string
+	Cluster    model.ClusterIdentity
+	Nodes      []model.NodeInventory
+	Pods       []model.PodInventory
+	Workloads  []model.WorkloadInventory
+	HPAs       map[string]string
+	VPAs       map[string]string
+	Scheduling model.SchedulingInventory
 }
 
 func Discover(ctx context.Context, c *Clients, opts InventoryOptions) (Inventory, error) {
@@ -120,6 +121,7 @@ func Discover(ctx context.Context, c *Clients, opts InventoryOptions) (Inventory
 		pod := convertPod(&podList.Items[i], depMap)
 		inv.Pods = append(inv.Pods, pod)
 	}
+	inv.Scheduling = collectScheduling(ctx, c, ns, inv.Pods)
 	return inv, nil
 }
 
@@ -164,14 +166,33 @@ func convertNode(n *corev1.Node) model.NodeInventory {
 		}
 	}
 	out := model.NodeInventory{
-		Name:        n.Name,
-		Labels:      n.Labels,
-		Allocatable: resourceList(n.Status.Allocatable),
-		Capacity:    resourceList(n.Status.Capacity),
-		Ready:       ready,
-		Kernel:      n.Status.NodeInfo.KernelVersion,
-		OSImage:     n.Status.NodeInfo.OSImage,
-		Arch:        n.Status.NodeInfo.Architecture,
+		Name:                n.Name,
+		Labels:              n.Labels,
+		Allocatable:         resourceList(n.Status.Allocatable),
+		Capacity:            resourceList(n.Status.Capacity),
+		Ready:               ready,
+		Kernel:              n.Status.NodeInfo.KernelVersion,
+		OSImage:             n.Status.NodeInfo.OSImage,
+		Arch:                n.Status.NodeInfo.Architecture,
+		Unschedulable:       n.Spec.Unschedulable,
+		ExtendedAllocatable: extendedResources(n.Status.Allocatable),
+	}
+	if n.Labels != nil {
+		if z := n.Labels["topology.kubernetes.io/zone"]; z != "" {
+			out.Zone = z
+		} else {
+			out.Zone = n.Labels["failure-domain.beta.kubernetes.io/zone"]
+		}
+		if out.Arch == "" {
+			out.Arch = n.Labels["kubernetes.io/arch"]
+		}
+	}
+	for _, t := range n.Spec.Taints {
+		out.Taints = append(out.Taints, model.Taint{Key: t.Key, Value: t.Value, Effect: string(t.Effect)})
+	}
+	if q, ok := n.Status.Allocatable[corev1.ResourceEphemeralStorage]; ok {
+		v := q.Value()
+		out.LocalStorageBytes = &v
 	}
 	for _, addr := range n.Status.Addresses {
 		if addr.Type == corev1.NodeInternalIP {
@@ -210,6 +231,7 @@ func convertPod(p *corev1.Pod, depMap map[string]model.ObjectRef) model.PodInven
 			Resources: convertResources(c.Resources),
 		})
 	}
+	attachPodScheduling(&out, p)
 	for _, st := range p.Status.ContainerStatuses {
 		cs := model.ContainerStatus{
 			Name:         st.Name,

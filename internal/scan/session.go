@@ -235,6 +235,7 @@ func (s *Session) collect(ctx context.Context) (*model.Snapshot, error) {
 		Pods:          inv.Pods,
 		Workloads:     inv.Workloads,
 		Autoscalers:   inv.HPAs,
+		Scheduling:    &inv.Scheduling,
 	}
 
 	restarts := restartIndex(inv.Pods)

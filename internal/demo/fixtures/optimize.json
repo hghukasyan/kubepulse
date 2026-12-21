@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 2,
+  "demo": true,
+  "collectedAt": "2026-12-20T18:00:00Z",
+  "scheduling": {"complete": true, "pdbs": [{"namespace": "prod", "name": "api", "minAvailable": 1, "selector": {"matchLabels": {"app": "api"}}}]},
+  "nodes": [
+    {"name": "worker-a", "ready": true, "arch": "amd64", "zone": "az-a", "labels": {"kubernetes.io/arch": "amd64", "topology.kubernetes.io/zone": "az-a", "kubernetes.io/hostname": "worker-a"}, "allocatable": {"cpuMillis": 4000, "memoryBytes": 8192000000}},
+    {"name": "worker-b", "ready": true, "arch": "amd64", "zone": "az-b", "labels": {"kubernetes.io/arch": "amd64", "topology.kubernetes.io/zone": "az-b", "kubernetes.io/hostname": "worker-b"}, "allocatable": {"cpuMillis": 4000, "memoryBytes": 8192000000}},
+    {"name": "worker-c", "ready": true, "arch": "amd64", "zone": "az-a", "labels": {"kubernetes.io/arch": "amd64", "topology.kubernetes.io/zone": "az-a", "kubernetes.io/hostname": "worker-c", "disk": "ssd"}, "allocatable": {"cpuMillis": 2000, "memoryBytes": 4096000000}, "taints": [{"key": "dedicated", "value": "batch", "effect": "NoSchedule"}]}
+  ],
+  "pods": [
+    {"ref": {"kind": "Pod", "namespace": "prod", "name": "api-1"}, "nodeName": "worker-a", "phase": "Running", "labels": {"app": "api"}, "workload": {"kind": "Deployment", "namespace": "prod", "name": "api"}, "containers": [{"name": "app", "resources": {"requests": {"cpuMillis": 500, "memoryBytes": 536870912}}}]},
+    {"ref": {"kind": "Pod", "namespace": "prod", "name": "api-2"}, "nodeName": "worker-b", "phase": "Running", "labels": {"app": "api"}, "workload": {"kind": "Deployment", "namespace": "prod", "name": "api"}, "containers": [{"name": "app", "resources": {"requests": {"cpuMillis": 500, "memoryBytes": 536870912}}}]},
+    {"ref": {"kind": "Pod", "namespace": "prod", "name": "idle-1"}, "nodeName": "worker-b", "phase": "Running", "labels": {"app": "idle"}, "workload": {"kind": "Deployment", "namespace": "prod", "name": "idle"}, "containers": [{"name": "app", "resources": {"requests": {"cpuMillis": 100, "memoryBytes": 134217728}}}]}
+  ],
+  "workloads": [],
+  "samples": []
+}
