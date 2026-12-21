@@ -26,6 +26,8 @@
   --pg-green: #1fa34a;
   --pg-green-ink: #11803a;
   --pg-on-green: #102014;
+  --pg-btn: #11803a;
+  --pg-on-btn: #ffffff;
   --pg-term: #111411;
   --pg-term-fg: #d8e0d5;
   --pg-term-dim: #a8b3a4;
@@ -44,6 +46,8 @@
   --pg-green: #1fa34a;
   --pg-green-ink: #3dcc68;
   --pg-on-green: #102014;
+  --pg-btn: #11803a;
+  --pg-on-btn: #ffffff;
   --pg-term: #0c0e0c;
   --pg-term-fg: #d8e0d5;
   --pg-term-dim: #a8b3a4;
@@ -74,6 +78,10 @@ img {
   display: block;
   max-width: 100%;
   height: auto;
+}
+
+figure {
+  margin: 0;
 }
 
 a {
@@ -127,7 +135,7 @@ textarea {
 }
 
 .ed-shell {
-  width: min(1120px, calc(100% - 2rem));
+  width: min(1360px, calc(100% - 2.5rem));
   margin-inline: auto;
 }
 
@@ -411,15 +419,15 @@ textarea {
 }
 
 .pg-btn-primary {
-  background: var(--pg-green);
-  border-color: var(--pg-green);
-  color: var(--pg-on-green);
+  background: var(--pg-btn);
+  border-color: var(--pg-btn);
+  color: var(--pg-on-btn);
 }
 
 .pg-btn-primary:hover {
-  filter: brightness(0.97);
-  background: var(--pg-green);
-  color: var(--pg-on-green);
+  filter: brightness(1.06);
+  background: var(--pg-btn);
+  color: var(--pg-on-btn);
 }
 
 .lab {
@@ -509,10 +517,10 @@ textarea {
 
 .pg-toolbar-actions button {
   font-family: var(--font-mono);
-  color: var(--pg-on-green);
+  color: var(--pg-on-btn);
   cursor: pointer;
-  background: var(--pg-green);
-  border: 1px solid var(--pg-green);
+  background: var(--pg-btn);
+  border: 1px solid var(--pg-btn);
   padding: 0.28rem 0.6rem;
   font-size: 12px;
 }
@@ -782,9 +790,9 @@ textarea {
 
 .copy-btn {
   font-family: var(--font-mono);
-  color: var(--pg-on-green);
-  background: var(--pg-green);
-  border: 1px solid var(--pg-green);
+  color: var(--pg-on-btn);
+  background: var(--pg-btn);
+  border: 1px solid var(--pg-btn);
   cursor: pointer;
   padding: 0.28rem 0.55rem;
   font-size: 12px;
@@ -795,7 +803,7 @@ textarea {
 }
 
 .copy-figure {
-  margin-top: 0.85rem;
+  margin: 0.85rem 0 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -986,7 +994,7 @@ code {
 
 @media (min-width: 768px) {
   .ed-shell {
-    width: min(1120px, calc(100% - 3rem));
+    width: min(1360px, calc(100% - 3rem));
   }
 
   .ed-section,
