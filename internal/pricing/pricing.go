@@ -8,14 +8,24 @@ import (
 
 // File is user-provided. KubePulse never ships cloud list prices.
 type File struct {
-	Currency string          `json:"currency"`
-	Nodes    map[string]Rate `json:"nodes"`
-	Default  *Rate           `json:"default,omitempty"`
+	Currency      string              `json:"currency"`
+	Nodes         map[string]Rate     `json:"nodes"`
+	Default       *Rate               `json:"default,omitempty"`
+	NodePlans     map[string]NodePlan `json:"nodePlans,omitempty"`
+	InstanceTypes map[string]NodePlan `json:"instanceTypes,omitempty"`
 }
 
 type Rate struct {
 	CPUCoreHour   float64 `json:"cpuCoreHour"`
 	MemoryGiBHour float64 `json:"memoryGiBHour"`
+}
+
+// NodePlan prices infrastructure, not requested resources.
+type NodePlan struct {
+	Hourly    *float64 `json:"hourly,omitempty"`
+	Monthly   *float64 `json:"monthly,omitempty"`
+	Billing   string   `json:"billing,omitempty"` // hourly|monthly|dedicated|spot|prepaid
+	Removable *bool    `json:"removable,omitempty"`
 }
 
 func Load(path string) (*File, error) {

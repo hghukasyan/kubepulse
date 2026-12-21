@@ -68,7 +68,6 @@ func (NoopPlanner) Fragmentation(nodes []model.NodeInventory, pods []model.PodIn
 }
 
 func (NoopPlanner) SimulateConsolidation(nodes []model.NodeInventory, pods []model.PodInventory) ConsolidationPlan {
-	return ConsolidationPlan{
-		Notes: []string{"node consolidation simulation is deferred to Phase 4; no nodes are marked removable"},
-	}
+	plan := Analyze(&model.Snapshot{Nodes: nodes, Pods: pods}, nil, DefaultOptions())
+	return ConsolidationPlan{RemovableNodes: plan.RemovableNodes, Notes: plan.Notes}
 }

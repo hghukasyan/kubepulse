@@ -7,7 +7,10 @@ metadata:
   name: {{ include "kubepulse.fullname" . }}-readonly
 rules:
   - apiGroups: [""]
-    resources: ["nodes", "pods", "namespaces"]
+    resources: ["nodes", "pods", "namespaces", "persistentvolumes", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["policy"]
+    resources: ["poddisruptionbudgets"]
     verbs: ["get", "list", "watch"]
   - apiGroups: ["apps"]
     resources: ["deployments", "replicasets", "statefulsets", "daemonsets"]

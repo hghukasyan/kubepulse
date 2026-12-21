@@ -38,6 +38,9 @@ The default ClusterRole, when used, does **not** grant:
 - Secret access
 - any mutating verb
 
+Phase 4 consolidation reads nodes, pods, PodDisruptionBudgets, PersistentVolumes,
+and PersistentVolumeClaims. Those reads remain get/list/watch only.
+
 ## Node agent runtime
 
 - read-only `/sys/fs/cgroup`

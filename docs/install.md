@@ -22,6 +22,8 @@ kubepulse doctor --telemetry-namespace kubepulse
 kubepulse top --telemetry-namespace kubepulse
 kubepulse recommend --window 24h --telemetry-namespace kubepulse
 kubepulse waste --window 24h --telemetry-namespace kubepulse
+kubepulse optimize --dry-run --telemetry inventory
+kubepulse cost --from-snapshot inventory.json --pricing pricing.json
 ```
 
 The operator needs get/list on ConfigMaps in the `kubepulse` namespace.
