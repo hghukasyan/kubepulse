@@ -84,6 +84,11 @@ func newRoot() *cobra.Command {
 	root.AddCommand(cmdRecommend(&cfg))
 	root.AddCommand(cmdWaste(&cfg))
 	root.AddCommand(cmdReport(&cfg))
+	root.AddCommand(cmdOptimize(&cfg))
+	root.AddCommand(cmdConsolidate(&cfg))
+	root.AddCommand(cmdSimulate(&cfg))
+	root.AddCommand(cmdCost(&cfg))
+	root.AddCommand(cmdFragmentation(&cfg))
 	return root
 }
 

@@ -37,6 +37,7 @@ type ObjectRef struct {
 type ContainerSpec struct {
 	Name      string               `json:"name"`
 	Resources ResourceRequirements `json:"resources"`
+	Sidecar   bool                 `json:"sidecar,omitempty"`
 }
 
 type ContainerStatus struct {
@@ -59,18 +60,38 @@ type PodInventory struct {
 	Containers []ContainerSpec   `json:"containers"`
 	Statuses   []ContainerStatus `json:"statuses"`
 	StartTime  *time.Time        `json:"startTime,omitempty"`
+
+	InitContainers   []ContainerSpec   `json:"initContainers,omitempty"`
+	Overhead         ResourceValues    `json:"overhead,omitempty"`
+	NodeSelector     map[string]string `json:"nodeSelector,omitempty"`
+	Tolerations      []Toleration      `json:"tolerations,omitempty"`
+	NodeAffinity     *NodeAffinity     `json:"nodeAffinity,omitempty"`
+	PodAffinity      *PodAffinity      `json:"podAffinity,omitempty"`
+	TopologySpread   []TopologySpread  `json:"topologySpread,omitempty"`
+	HostPorts        []HostPort        `json:"hostPorts,omitempty"`
+	Volumes          []VolumeRef       `json:"volumes,omitempty"`
+	ExtendedRequests map[string]int64  `json:"extendedRequests,omitempty"`
+	Priority         *int32            `json:"priority,omitempty"`
+	DaemonSet        bool              `json:"daemonSet,omitempty"`
+	SchedulerName    string            `json:"schedulerName,omitempty"`
+	Unsupported      []string          `json:"unsupportedConstraints,omitempty"`
 }
 
 type NodeInventory struct {
-	Name        string            `json:"name"`
-	Labels      map[string]string `json:"labels,omitempty"`
-	Allocatable ResourceValues    `json:"allocatable"`
-	Capacity    ResourceValues    `json:"capacity"`
-	Ready       bool              `json:"ready"`
-	Kernel      string            `json:"kernel,omitempty"`
-	OSImage     string            `json:"osImage,omitempty"`
-	Arch        string            `json:"arch,omitempty"`
-	InternalIP  string            `json:"internalIP,omitempty"`
+	Name                string            `json:"name"`
+	Labels              map[string]string `json:"labels,omitempty"`
+	Allocatable         ResourceValues    `json:"allocatable"`
+	Capacity            ResourceValues    `json:"capacity"`
+	Ready               bool              `json:"ready"`
+	Kernel              string            `json:"kernel,omitempty"`
+	OSImage             string            `json:"osImage,omitempty"`
+	Arch                string            `json:"arch,omitempty"`
+	InternalIP          string            `json:"internalIP,omitempty"`
+	Taints              []Taint           `json:"taints,omitempty"`
+	Unschedulable       bool              `json:"unschedulable,omitempty"`
+	Zone                string            `json:"zone,omitempty"`
+	ExtendedAllocatable map[string]int64  `json:"extendedAllocatable,omitempty"`
+	LocalStorageBytes   *int64            `json:"localStorageBytes,omitempty"`
 }
 
 type WorkloadInventory struct {
@@ -149,19 +170,20 @@ type ContainerSample struct {
 }
 
 type Snapshot struct {
-	SchemaVersion int                 `json:"schemaVersion"`
-	Demo          bool                `json:"demo"`
-	CollectedAt   time.Time           `json:"collectedAt"`
-	Window        time.Duration       `json:"window"`
-	Interval      time.Duration       `json:"interval"`
-	Context       string              `json:"context,omitempty"`
-	Cluster       ClusterIdentity     `json:"cluster,omitempty"`
-	TelemetryMode TelemetryMode       `json:"telemetryMode,omitempty"`
-	Coverage      []Coverage          `json:"coverage,omitempty"`
-	Nodes         []NodeInventory     `json:"nodes"`
-	Pods          []PodInventory      `json:"pods"`
-	Workloads     []WorkloadInventory `json:"workloads"`
-	Samples       []ContainerSample   `json:"samples"`
-	Notes         []string            `json:"notes,omitempty"`
-	Autoscalers   map[string]string   `json:"autoscalers,omitempty"`
+	SchemaVersion int                  `json:"schemaVersion"`
+	Demo          bool                 `json:"demo"`
+	CollectedAt   time.Time            `json:"collectedAt"`
+	Window        time.Duration        `json:"window"`
+	Interval      time.Duration        `json:"interval"`
+	Context       string               `json:"context,omitempty"`
+	Cluster       ClusterIdentity      `json:"cluster,omitempty"`
+	TelemetryMode TelemetryMode        `json:"telemetryMode,omitempty"`
+	Coverage      []Coverage           `json:"coverage,omitempty"`
+	Nodes         []NodeInventory      `json:"nodes"`
+	Pods          []PodInventory       `json:"pods"`
+	Workloads     []WorkloadInventory  `json:"workloads"`
+	Samples       []ContainerSample    `json:"samples"`
+	Notes         []string             `json:"notes,omitempty"`
+	Autoscalers   map[string]string    `json:"autoscalers,omitempty"`
+	Scheduling    *SchedulingInventory `json:"scheduling,omitempty"`
 }
