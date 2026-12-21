@@ -1,6 +1,7 @@
 package optimization
 
 import (
+	"fmt"
 	"math/rand"
 	"testing"
 
@@ -8,6 +9,36 @@ import (
 	"github.com/kubepulse/kubepulse/internal/schedule"
 	"github.com/kubepulse/kubepulse/pkg/model"
 )
+
+func TestOptimizedMatchesReferenceOnBestFirstCluster(t *testing.T) {
+	snap := &model.Snapshot{SchemaVersion: 2, Scheduling: &model.SchedulingInventory{Complete: true}}
+	for i := 0; i < 128; i++ {
+		cpuN, memN := int64(4000+(i%5)*200), int64((8+i%3*4)<<30)
+		name := fmt.Sprintf("node-%03d", i)
+		snap.Nodes = append(snap.Nodes, model.NodeInventory{
+			Name: name, Ready: true, Arch: "amd64",
+			Labels:      map[string]string{"kubernetes.io/hostname": name, "kubernetes.io/arch": "amd64"},
+			Allocatable: model.ResourceValues{CPUMillis: cpu(cpuN), MemoryBytes: cpu(memN)},
+		})
+	}
+	for i := 0; i < 256; i++ {
+		cpuP, memP := int64(100+(i%4)*20), int64((64+(i%3)*32)<<20)
+		snap.Pods = append(snap.Pods, model.PodInventory{
+			Ref:        model.ObjectRef{Namespace: "bench", Name: fmt.Sprintf("pod-%03d", i)},
+			NodeName:   snap.Nodes[i%len(snap.Nodes)].Name,
+			Phase:      "Running",
+			Labels:     map[string]string{"app": "bench"},
+			Containers: []model.ContainerSpec{{Name: "app", Resources: model.ResourceRequirements{Requests: model.ResourceValues{CPUMillis: cpu(cpuP), MemoryBytes: cpu(memP)}}}},
+		})
+	}
+	refOpts := DefaultOptions()
+	refOpts.Reference = true
+	ref := Analyze(snap, nil, refOpts)
+	got := Analyze(snap, nil, DefaultOptions())
+	if !sameStrings(ref.RemovableNodes, got.RemovableNodes) {
+		t.Fatalf("128-node removable reference=%v optimized=%v", ref.RemovableNodes, got.RemovableNodes)
+	}
+}
 
 func TestOptimizedMatchesReferenceDecisions(t *testing.T) {
 	cases := []*model.Snapshot{baseSnap()}

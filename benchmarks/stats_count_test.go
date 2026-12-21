@@ -13,4 +13,6 @@ func TestPrintReferenceStats(t *testing.T) {
 		t.Logf("%dx%d reference %s", sz[0], sz[1], FormatStats(ref))
 		t.Logf("%dx%d optimized  %s", sz[0], sz[1], FormatStats(opt))
 	}
+	opt := optimization.OptimizedStats(synthCluster(5000, 100000))
+	t.Logf("5000x100000 optimized  %s", FormatStats(opt))
 }

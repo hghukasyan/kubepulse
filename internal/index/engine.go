@@ -62,6 +62,13 @@ type Engine struct {
 	baseOK    bool
 	nameRank  []int
 	keep      bits.Set
+	capMask   bits.Set
+	scoreOrd  []int
+	scorePos  []int
+	scoreCPU  int64
+	scoreMem  int64
+	scoreCost bool
+	scoreOK   bool
 	Stats     Stats
 }
 
@@ -106,6 +113,9 @@ func New(cluster schedule.Cluster, headroom float64) *Engine {
 	e.work = bits.New(n)
 	e.baseMask = bits.New(n)
 	e.keep = bits.New(n)
+	e.capMask = bits.New(n)
+	e.scoreOrd = make([]int, n)
+	e.scorePos = make([]int, n)
 	e.static = make([]bits.Set, len(cluster.Pods))
 	e.staticOK = make([]bool, len(cluster.Pods))
 	e.prices = make([]float64, n)
@@ -283,6 +293,7 @@ func (e *Engine) place(podID, nodeID int) {
 	for _, hp := range p.HostPorts {
 		e.hostPorts[nodeID][hostPortKey(hp)] = struct{}{}
 	}
+	e.repositionScore(nodeID)
 }
 
 func (e *Engine) unplace(podID int) {
@@ -303,6 +314,7 @@ func (e *Engine) unplace(podID int) {
 	for _, hp := range p.HostPorts {
 		delete(e.hostPorts[nodeID], hostPortKey(hp))
 	}
+	e.repositionScore(nodeID)
 }
 
 func (e *Engine) PlacePod(key, node string) {
@@ -378,6 +390,7 @@ func (e *Engine) SetPrices(prices map[string]float64) {
 	for i, n := range e.Cluster.Nodes {
 		e.prices[i] = prices[n.Name]
 	}
+	e.scoreOK = false
 }
 
 func sortPods(pods []schedule.Pod) []schedule.Pod {

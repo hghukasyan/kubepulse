@@ -32,7 +32,7 @@ fell from 4.06 s to 154 ms, and large-scale simulation fell from 121.7 s to
 | Property and fuzz feasibility agreement | PASS |
 | Multi-node disposable Kubernetes comparison | PASS on `kind-kubepulse-p41` |
 | Cold and warm benchmarks | PASS |
-| SIMD / assembly investigation | Documented; not implemented |
+| SIMD / assembly investigation | Documented in Phase 4.1; implemented optionally in Phase 4.2 |
 | eBPF branch kept separate | PASS |
 
 ## Correctness

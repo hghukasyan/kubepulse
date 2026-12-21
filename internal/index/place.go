@@ -38,35 +38,35 @@ func (e *Engine) choose(podID int, strategy Strategy) (int, []string) {
 	p := e.Cluster.Pods[podID]
 	needDynamic := e.hasDyn || !e.Cluster.Complete
 	if !needDynamic && e.unconstrained(p) {
+		if strategy != FirstFit && len(e.Cluster.Nodes) >= 128 {
+			return e.chooseBestFirst(podID, strategy == Cost)
+		}
 		return e.chooseUnconstrained(podID, strategy)
 	}
 	mask := e.candidateMask(podID)
-	best := -1
-	bestScore := int64(-1 << 62)
 	var last []string
-	for i := mask.Next(0); i >= 0; i = mask.Next(i + 1) {
-		e.Stats.NodeComparisons++
-		if needDynamic && !e.dynamicOK(podID, i) {
-			last = e.feasible(podID, i, true)
-			continue
-		}
-		switch strategy {
-		case FirstFit:
+	if strategy != FirstFit && len(e.Cluster.Nodes) >= 128 {
+		e.ensureScoreOrder(p.Request.CPUMillis, p.Request.MemoryBytes, strategy == Cost)
+		for _, i := range e.scoreOrd {
+			if !mask.Has(i) {
+				continue
+			}
+			e.Stats.NodeComparisons++
+			if needDynamic && !e.dynamicOK(podID, i) {
+				last = e.feasible(podID, i, true)
+				continue
+			}
 			return i, nil
-		case Cost:
-			score := e.costScore(i, p)
-			if e.better(i, best, score, bestScore) {
-				best, bestScore = i, score
-			}
-		default:
-			score := e.bestFitScore(i, p)
-			if e.better(i, best, score, bestScore) {
-				best, bestScore = i, score
-			}
 		}
-	}
-	if best >= 0 {
-		return best, nil
+	} else {
+		for i := mask.Next(0); i >= 0; i = mask.Next(i + 1) {
+			e.Stats.NodeComparisons++
+			if needDynamic && !e.dynamicOK(podID, i) {
+				last = e.feasible(podID, i, true)
+				continue
+			}
+			return i, nil
+		}
 	}
 	if len(last) == 0 {
 		// Fall back to explained reference-equivalent rejection from the first static miss.
@@ -101,20 +101,33 @@ func (e *Engine) chooseUnconstrained(podID int, strategy Strategy) (int, []strin
 		if strategy == FirstFit {
 			return i, nil
 		}
-		score := -(remainCPU[i] - reqCPU + (remainMem[i]-reqMem)/1024/1024)
-		if strategy == Cost {
-			price := e.prices[i]
-			if price <= 0 {
-				price = 1
-			}
-			score -= int64(price * 1000)
-		}
+		score := e.scoreNode(i, reqCPU, reqMem, strategy == Cost)
 		if e.better(i, best, score, bestScore) {
 			best, bestScore = i, score
 		}
 	}
 	if best >= 0 {
 		return best, nil
+	}
+	return -1, []string{"insufficient CPU, memory, or extended resources after headroom"}
+}
+
+func (e *Engine) chooseBestFirst(podID int, cost bool) (int, []string) {
+	e.unconstrainedBase()
+	p := e.Cluster.Pods[podID]
+	e.ensureScoreOrder(p.Request.CPUMillis, p.Request.MemoryBytes, cost)
+	reqCPU := p.Request.CPUMillis
+	reqMem := p.Request.MemoryBytes
+	for _, i := range e.scoreOrd {
+		if !e.baseMask.Has(i) {
+			continue
+		}
+		e.Stats.NodeComparisons++
+		if reqCPU > e.remainCPU[i] || reqMem > e.remainMem[i] {
+			e.Stats.Rejected++
+			continue
+		}
+		return i, nil
 	}
 	return -1, []string{"insufficient CPU, memory, or extended resources after headroom"}
 }
@@ -135,20 +148,6 @@ func (e *Engine) unconstrainedBase() {
 	e.baseMask.AndNot(e.ignore)
 	e.baseMask.And(e.noTaint)
 	e.baseOK = true
-}
-
-func (e *Engine) bestFitScore(i int, p schedule.Pod) int64 {
-	leftCPU := e.remainCPU[i] - p.Request.CPUMillis
-	leftMem := e.remainMem[i] - p.Request.MemoryBytes
-	return -(leftCPU + leftMem/1024/1024)
-}
-
-func (e *Engine) costScore(i int, p schedule.Pod) int64 {
-	price := e.prices[i]
-	if price <= 0 {
-		price = 1
-	}
-	return e.bestFitScore(i, p) - int64(price*1000)
 }
 
 type Txn struct {
