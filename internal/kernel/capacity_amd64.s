@@ -148,8 +148,11 @@ andnot_vec:
 	JG   andnot_scalar
 	VMOVDQU (DI)(BX*8), Y0
 	VMOVDQU (SI)(BX*8), Y1
-	VPANDN  Y1, Y0, Y0
-	VMOVDQU Y0, (DI)(BX*8)
+	// dst &^= src  ==  dst & ~src. Invert then AND so operand order cannot invert the mask.
+	VPCMPEQD Y2, Y2, Y2
+	VPXOR    Y1, Y2, Y2
+	VPAND    Y2, Y0, Y0
+	VMOVDQU  Y0, (DI)(BX*8)
 	ADDQ    $4, BX
 	JMP     andnot_vec
 andnot_scalar:
