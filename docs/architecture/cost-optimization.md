@@ -71,6 +71,11 @@ The portable solver is deterministic:
 - Resource-vector scoring
 - Bitset candidate filtering
 - Incremental placement against remaining capacity
+- Indexed node, label, zone, architecture, and taint bitsets
+- Dense remaining-capacity arrays and transactional rollback
+
+The Phase 4 map-based solver remains available as a reference implementation
+for differential tests.
 
 This is a constrained packing heuristic, not an exact optimizer.
 

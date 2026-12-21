@@ -59,3 +59,6 @@ pod remained feasible after inventory collection.
 - Cluster mutation
 - Merging experimental eBPF telemetry
 - SIMD or assembly kernels
+
+Phase 4.1 performance work is recorded in
+[phase-4.1-acceptance.md](phase-4.1-acceptance.md).

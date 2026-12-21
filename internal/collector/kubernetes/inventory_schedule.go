@@ -2,7 +2,6 @@ package kubernetes
 
 import (
 	"context"
-	"fmt"
 
 	corev1 "k8s.io/api/core/v1"
 	policyv1 "k8s.io/api/policy/v1"
@@ -141,12 +140,12 @@ func attachPodScheduling(out *model.PodInventory, p *corev1.Pod) {
 		if v.EmptyDir != nil {
 			ref.EmptyDir = true
 		}
-		if v.CSI != nil || v.FlexVolume != nil {
+		if v.CSI != nil || hasFlexVolume(v) {
 			out.Unsupported = append(out.Unsupported, "csi-or-flexvolume")
 		}
 		out.Volumes = append(out.Volumes, ref)
 	}
-	if p.Spec.ResourceClaims != nil && len(p.Spec.ResourceClaims) > 0 {
+	if len(p.Spec.ResourceClaims) > 0 {
 		out.Unsupported = append(out.Unsupported, "dynamic-resource-allocation")
 	}
 	if p.Spec.SchedulerName != "" && p.Spec.SchedulerName != "default-scheduler" {
@@ -258,9 +257,15 @@ func collectScheduling(ctx context.Context, c *Clients, ns string, pods []model.
 	}
 	_ = pods
 	if !out.Complete {
-		out.Notes = append(out.Notes, fmt.Sprintf("scheduling inventory incomplete; consolidation confidence is reduced"))
+		out.Notes = append(out.Notes, "scheduling inventory incomplete; consolidation confidence is reduced")
 	}
 	return out
+}
+
+func hasFlexVolume(v corev1.Volume) bool {
+	// FlexVolume is deprecated, but clusters can still report it and it remains
+	// an unsupported scheduling constraint for consolidation.
+	return v.VolumeSource.FlexVolume != nil //nolint:staticcheck
 }
 
 func convertPDB(p *policyv1.PodDisruptionBudget) model.PDBInventory {

@@ -6,6 +6,16 @@ import (
 	"github.com/kubepulse/kubepulse/pkg/model"
 )
 
+type Stats struct {
+	FeasibleCalls   int64
+	Rejected        int64
+	NodeComparisons int64
+	MapLookups      int64
+	AffinityChecks  int64
+	TopologyChecks  int64
+	ResourceChecks  int64
+}
+
 type EvalState struct {
 	Cluster     Cluster
 	Headroom    float64
@@ -13,6 +23,7 @@ type EvalState struct {
 	Used        map[string]Resources
 	HostPorts   map[string]map[string]struct{}
 	IgnoreNodes map[string]struct{}
+	Stats       Stats
 }
 
 func NewState(c Cluster, headroom float64) *EvalState {
@@ -75,8 +86,11 @@ func (st *EvalState) Remaining(node Node) Resources {
 }
 
 func (st *EvalState) Feasible(p Pod, node Node) []string {
+	st.Stats.FeasibleCalls++
+	st.Stats.NodeComparisons++
 	var reasons []string
 	if _, skip := st.IgnoreNodes[node.Name]; skip {
+		st.Stats.MapLookups++
 		reasons = append(reasons, "node is excluded from this simulation")
 	}
 	if !node.Ready {
@@ -103,10 +117,12 @@ func (st *EvalState) Feasible(p Pod, node Node) []string {
 	if !tolerates(p, node) {
 		reasons = append(reasons, "taints are not tolerated")
 	}
+	st.Stats.ResourceChecks++
 	if !p.Request.Fits(st.Remaining(node)) {
 		reasons = append(reasons, "insufficient CPU, memory, or extended resources after headroom")
 	}
 	for _, hp := range p.HostPorts {
+		st.Stats.MapLookups++
 		if _, used := st.HostPorts[node.Name][hostPortKey(hp)]; used {
 			reasons = append(reasons, fmt.Sprintf("host port %d is already in use", hp.Port))
 		}
@@ -114,11 +130,20 @@ func (st *EvalState) Feasible(p Pod, node Node) []string {
 	if why := st.volumeReasons(p, node); why != "" {
 		reasons = append(reasons, why)
 	}
+	if p.Affinity != nil {
+		st.Stats.AffinityChecks++
+	}
 	if why := st.affinityReasons(p, node); why != "" {
 		reasons = append(reasons, why)
 	}
+	if len(p.Spread) > 0 {
+		st.Stats.TopologyChecks++
+	}
 	if why := st.spreadReasons(p, node); why != "" {
 		reasons = append(reasons, why)
+	}
+	if len(reasons) > 0 {
+		st.Stats.Rejected++
 	}
 	return reasons
 }

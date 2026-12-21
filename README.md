@@ -8,7 +8,7 @@ It does not require Prometheus, Grafana, a database, or a SaaS backend.
 
 ## Status
 
-Phase 4 preview: read-only rightsizing plus a simulation-based consolidation and cost engine. No cluster mutation. No eBPF programs are loaded on this branch.
+Phase 4.1 preview: read-only rightsizing plus an indexed consolidation and cost simulator. No cluster mutation. No eBPF programs are loaded on this branch.
 
 ## Quick start
 

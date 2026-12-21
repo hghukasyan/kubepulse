@@ -90,6 +90,7 @@ func (s *Solver) choose(p schedule.Pod, state *schedule.EvalState) (string, []st
 			last = reasons
 			continue
 		}
+		state.Stats.NodeComparisons++
 		switch s.opts.Strategy {
 		case FirstFitDecreasing:
 			return node.Name, nil

@@ -84,4 +84,5 @@ type Options struct {
 	Namespace          string
 	LabelSelector      string
 	Stale              bool
+	Reference          bool
 }

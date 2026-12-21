@@ -15,6 +15,9 @@ func PDBBlocksAssigned(c Cluster, moving []Pod, assigned map[string]string) []st
 	if !c.Complete && len(c.PDBs) == 0 {
 		return []string{"pod disruption budgets are unknown"}
 	}
+	if len(c.PDBs) == 0 {
+		return nil
+	}
 	movingKeys := map[string]struct{}{}
 	for _, p := range moving {
 		movingKeys[p.Key] = struct{}{}
