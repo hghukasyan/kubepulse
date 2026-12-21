@@ -8,16 +8,31 @@ import (
 	"github.com/kubepulse/kubepulse/pkg/model"
 )
 
-func BenchmarkOptimize100x1000(b *testing.B)    { benchOptimize(b, 100, 1000) }
-func BenchmarkOptimize1000x10000(b *testing.B)  { benchOptimize(b, 1000, 10000) }
-func BenchmarkOptimize5000x100000(b *testing.B) { benchOptimize(b, 5000, 100000) }
+func BenchmarkOptimize100x1000(b *testing.B)    { benchOptimize(b, 100, 1000, false, false) }
+func BenchmarkOptimize1000x10000(b *testing.B)  { benchOptimize(b, 1000, 10000, false, false) }
+func BenchmarkOptimize5000x100000(b *testing.B) { benchOptimize(b, 5000, 100000, false, false) }
 
-func benchOptimize(b *testing.B, nodes, pods int) {
+func BenchmarkOptimizeWarm100x1000(b *testing.B)    { benchOptimize(b, 100, 1000, true, false) }
+func BenchmarkOptimizeWarm1000x10000(b *testing.B)  { benchOptimize(b, 1000, 10000, true, false) }
+func BenchmarkOptimizeWarm5000x100000(b *testing.B) { benchOptimize(b, 5000, 100000, true, false) }
+
+func BenchmarkOptimizeReference100x1000(b *testing.B)   { benchOptimize(b, 100, 1000, false, true) }
+func BenchmarkOptimizeReference1000x10000(b *testing.B) { benchOptimize(b, 1000, 10000, false, true) }
+func BenchmarkOptimizeReference5000x100000(b *testing.B) {
+	benchOptimize(b, 5000, 100000, false, true)
+}
+
+func benchOptimize(b *testing.B, nodes, pods int, warm, reference bool) {
 	snap := synthCluster(nodes, pods)
+	opts := optimization.DefaultOptions()
+	opts.Reference = reference
+	if warm {
+		_ = optimization.Analyze(snap, nil, opts)
+	}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		plan := optimization.Analyze(snap, nil, optimization.DefaultOptions())
+		plan := optimization.Analyze(snap, nil, opts)
 		if len(plan.Fragmentation) != nodes {
 			b.Fatalf("nodes=%d", len(plan.Fragmentation))
 		}

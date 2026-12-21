@@ -5,6 +5,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/kubepulse/kubepulse/internal/index"
 	"github.com/kubepulse/kubepulse/internal/pack"
 	"github.com/kubepulse/kubepulse/internal/pricing"
 	"github.com/kubepulse/kubepulse/internal/schedule"
@@ -16,9 +17,20 @@ func DefaultOptions() Options {
 }
 
 func Analyze(snap *model.Snapshot, prices *pricing.File, opts Options) Plan {
+	plan, _ := AnalyzeWithStats(snap, prices, opts)
+	return plan
+}
+
+func AnalyzeWithStats(snap *model.Snapshot, prices *pricing.File, opts Options) (Plan, schedule.Stats) {
 	plan, cluster, state, opts := baseline(snap, prices, opts)
 	if snap == nil {
-		return plan
+		return plan, schedule.Stats{}
+	}
+	var eng *index.Engine
+	ignored := []string{}
+	if !opts.Reference {
+		eng = index.New(cluster, opts.Headroom)
+		eng.SetPrices(nodePrices(cluster, prices))
 	}
 	removed := map[string]struct{}{}
 	for _, name := range rankedCandidates(plan.Fragmentation) {
@@ -26,7 +38,12 @@ func Analyze(snap *model.Snapshot, prices *pricing.File, opts Options) Plan {
 			continue
 		}
 		persist := !opts.Stale && cluster.Complete
-		cand := evaluateRemoval(cluster, state, opts, prices, []string{name}, persist)
+		var cand Candidate
+		if opts.Reference {
+			cand = evaluateRemoval(cluster, state, opts, prices, []string{name}, persist)
+		} else {
+			cand = evaluateRemovalIndexed(cluster, eng, opts, prices, []string{name}, persist, &ignored)
+		}
 		if cand.Removable && persist {
 			plan.Candidates = append(plan.Candidates, cand)
 			plan.RemovableNodes = append(plan.RemovableNodes, name)
@@ -46,7 +63,29 @@ func Analyze(snap *model.Snapshot, prices *pricing.File, opts Options) Plan {
 		plan.Blocked = append(plan.Blocked, cand)
 	}
 	plan.Cost = costView(cluster, plan, prices)
-	return plan
+	stats := schedule.Stats{}
+	if opts.Reference && state != nil {
+		stats = state.Stats
+	} else if eng != nil {
+		stats = schedule.Stats{
+			FeasibleCalls:   eng.Stats.FeasibleCalls,
+			Rejected:        eng.Stats.Rejected,
+			NodeComparisons: eng.Stats.NodeComparisons,
+		}
+	}
+	return plan, stats
+}
+
+func ReferenceStats(snap *model.Snapshot) schedule.Stats {
+	opts := DefaultOptions()
+	opts.Reference = true
+	_, stats := AnalyzeWithStats(snap, nil, opts)
+	return stats
+}
+
+func OptimizedStats(snap *model.Snapshot) schedule.Stats {
+	_, stats := AnalyzeWithStats(snap, nil, DefaultOptions())
+	return stats
 }
 
 func SimulateRemove(snap *model.Snapshot, prices *pricing.File, opts Options, nodes []string) Plan {
@@ -54,7 +93,15 @@ func SimulateRemove(snap *model.Snapshot, prices *pricing.File, opts Options, no
 	if snap == nil {
 		return plan
 	}
-	cand := evaluateRemoval(cluster, state, opts, prices, nodes, false)
+	var cand Candidate
+	if opts.Reference {
+		cand = evaluateRemoval(cluster, state, opts, prices, nodes, false)
+	} else {
+		eng := index.New(cluster, opts.Headroom)
+		eng.SetPrices(nodePrices(cluster, prices))
+		ignored := []string{}
+		cand = evaluateRemovalIndexed(cluster, eng, opts, prices, nodes, false, &ignored)
+	}
 	if cand.Removable && (opts.Stale || !cluster.Complete) {
 		cand.Removable = false
 		cand.Confidence = ConfidenceLow
@@ -124,6 +171,122 @@ func baseline(snap *model.Snapshot, prices *pricing.File, opts Options) (Plan, s
 	}
 	plan.Cost = costView(cluster, plan, prices)
 	return plan, cluster, state, opts
+}
+
+func evaluateRemovalIndexed(cluster schedule.Cluster, eng *index.Engine, opts Options, prices *pricing.File, nodes []string, keep bool, ignored *[]string) Candidate {
+	cand := Candidate{Node: joinNodes(nodes), Confidence: ConfidenceHigh}
+	if eng == nil {
+		cand.Reasons = []string{"simulation state is missing"}
+		cand.Confidence = ConfidenceNone
+		return cand
+	}
+	for _, name := range nodes {
+		node, ok := findNode(cluster, name)
+		if !ok {
+			cand.Reasons = append(cand.Reasons, "node "+name+" was not found")
+			cand.Confidence = ConfidenceNone
+			return cand
+		}
+		if node.ControlPlane {
+			cand.Reasons = append(cand.Reasons, "control-plane nodes are not consolidation candidates")
+		}
+		if !node.Ready {
+			cand.Reasons = append(cand.Reasons, "node is not ready; failure recovery is reported separately from planned removal")
+		}
+	}
+	var moving []schedule.Pod
+	original := map[string]string{}
+	for _, name := range nodes {
+		nodeID, ok := eng.NodeID(name)
+		if !ok {
+			continue
+		}
+		onNode := append([]int(nil), eng.PodIDsOn(nodeID)...)
+		for _, podID := range onNode {
+			p := eng.Cluster.Pods[podID]
+			if p.DaemonSet {
+				continue
+			}
+			p.NodeName = name
+			moving = append(moving, p)
+			original[p.Key] = name
+			cand.MovedPods = append(cand.MovedPods, p.Key)
+			if len(p.Unsupported) > 0 {
+				cand.Reasons = append(cand.Reasons, p.Key+" has unsupported constraints: "+join(p.Unsupported))
+				cand.Confidence = ConfidenceLow
+			}
+			if p.Affinity != nil && p.Affinity.Preferred {
+				cand.Confidence = ConfidenceMedium
+			}
+		}
+	}
+	var assigned map[string]string
+	if len(cluster.PDBs) > 0 || !cluster.Complete {
+		assigned = eng.AssignedMap()
+	}
+	if reasons := schedule.PDBBlocksAssigned(cluster, moving, assigned); len(reasons) > 0 {
+		cand.Reasons = append(cand.Reasons, reasons...)
+	}
+	prevIgnore := append([]string{}, (*ignored)...)
+	nextIgnore := append(append([]string{}, prevIgnore...), nodes...)
+	eng.SetIgnore(nextIgnore)
+	tx := eng.Begin(nextIgnore)
+	for _, p := range moving {
+		tx.Unplace(p.Key)
+	}
+	strategy := index.Strategy(opts.Solver)
+	if strategy == "" {
+		strategy = index.BestFit
+	}
+	result := tx.PlaceResult(moving, strategy)
+	for _, fail := range result.Failed {
+		cand.Reasons = append(cand.Reasons, fail.Pod+" cannot be placed: "+join(fail.Reasons))
+	}
+	for _, place := range result.Placements {
+		cand.Placements = append(cand.Placements, Placement{Pod: place.Pod, From: original[place.Pod], To: place.Node, Reason: place.Reason})
+	}
+	success := len(cand.Reasons) == 0 && len(result.Failed) == 0
+	if success {
+		cand.Removable = true
+		cand.Reasons = []string{"all movable pods have a feasible placement under supported constraints"}
+		for _, name := range nodes {
+			if n, ok := findNode(cluster, name); ok {
+				cand.ReclaimCPU += n.Allocatable.CPUMillis
+				cand.ReclaimMemory += n.Allocatable.MemoryBytes
+			}
+		}
+		if prices != nil {
+			var sum float64
+			ok := true
+			for _, name := range nodes {
+				h, priced, note := nodeHourly(name, cluster, prices)
+				if note != "" {
+					cand.Reasons = append(cand.Reasons, note)
+				}
+				if !priced {
+					ok = false
+				}
+				sum += h
+			}
+			if ok {
+				cand.EstimatedHourly = &sum
+			}
+		}
+	} else {
+		cand.Confidence = ConfidenceNone
+	}
+	if len(cand.Reasons) == 0 {
+		cand.Reasons = []string{"consolidation blocked without a recorded placement"}
+	}
+	if !success || !keep {
+		tx.Rollback()
+		eng.SetIgnore(prevIgnore)
+	} else {
+		tx.Commit()
+		*ignored = nextIgnore
+	}
+	sort.Strings(cand.MovedPods)
+	return cand
 }
 
 func evaluateRemoval(cluster schedule.Cluster, state *schedule.EvalState, opts Options, prices *pricing.File, nodes []string, keep bool) Candidate {

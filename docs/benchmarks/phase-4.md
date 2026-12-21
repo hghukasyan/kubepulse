@@ -1,5 +1,8 @@
 # Phase 4 optimization engine benchmarks
 
+Phase 4.1 indexed-engine measurements are in [phase-4.1.md](phase-4.1.md).
+The table below is the reference-solver baseline.
+
 These numbers measure the in-memory consolidation engine. They are not claims
 about telemetry transport scalability.
 
