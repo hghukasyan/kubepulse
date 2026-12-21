@@ -1,19 +1,17 @@
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/logo-on-dark.png">
-    <img src="assets/logo-mark.png" alt="KubePulse manta ray logo" width="72" height="72">
+    <img src="assets/logo.png" alt="KubePulse logo" width="420" height="121">
   </picture>
 </p>
 
 # KubePulse
 
-**Less waste. More performance.**
-
 A high-performance, cloud-agnostic Kubernetes cost optimization engine.
 
 [![CI](https://github.com/hghukasyan/kubepulse/actions/workflows/ci.yml/badge.svg)](https://github.com/hghukasyan/kubepulse/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Preview](https://img.shields.io/badge/release-v0.1.0--preview-062A50.svg)](docs/releases/v0.1.0-preview.md)
+[![License](https://img.shields.io/badge/license-Apache--2.0-11803a.svg)](LICENSE)
+[![Preview](https://img.shields.io/badge/release-v0.1.0--preview-11803a.svg)](docs/releases/v0.1.0-preview.md)
 
 KubePulse discovers workloads, reads Kubernetes and Linux telemetry, and
 recommends rightsizing and consolidation. It estimates cost from prices you
