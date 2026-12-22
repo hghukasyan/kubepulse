@@ -131,9 +131,7 @@ func candidateReplacements(cat pricing.Catalog, id pricing.NodeIdentity, np pric
 		if len(policy.AllowedInstanceTypes) > 0 && !containsFold(policy.AllowedInstanceTypes, o.InstanceType) {
 			continue
 		}
-		if id.Region != "" && o.Region != "" && !strings.EqualFold(id.Region, o.Region) {
-			// Prefer same region; different region same provider still allowed with note.
-		}
+		regionMismatch := id.Region != "" && o.Region != "" && !strings.EqualFold(id.Region, o.Region)
 		cross := id.Provider != "" && o.Provider != "" && !strings.EqualFold(id.Provider, o.Provider)
 		if cross && !policy.AllowCrossCloudInfo {
 			continue
@@ -145,6 +143,12 @@ func candidateReplacements(cat pricing.Catalog, id pricing.NodeIdentity, np pric
 		hourly := o.HourlyEffective()
 		if hourly <= 0 || hourly >= np.Hourly {
 			continue
+		}
+		reasons := []string{
+			fmt.Sprintf("candidate saves %s/hour vs current offer", (np.Hourly - hourly).Format(o.Currency)),
+		}
+		if regionMismatch {
+			reasons = append(reasons, "offer region differs from node region; same-provider candidate retained with explicit note")
 		}
 		out = append(out, NodeReplacement{
 			Node:         np.Node,
@@ -160,9 +164,7 @@ func candidateReplacements(cat pricing.Catalog, id pricing.NodeIdentity, np pric
 			HourlyAfter:  hourly,
 			Currency:     o.Currency,
 			CrossCloud:   cross,
-			Reasons: []string{
-				fmt.Sprintf("candidate saves %s/hour vs current offer", (np.Hourly - hourly).Format(o.Currency)),
-			},
+			Reasons:      reasons,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool {

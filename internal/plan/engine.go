@@ -172,20 +172,15 @@ func evaluateConsolidate(in Input, snap *model.Snapshot, baseline costSnap, stat
 }
 
 func evaluateRightsizeOnly(in Input, patches []WorkloadPatch, baseline costSnap) ScenarioResult {
-	cpu, mem := int64(0), int64(0)
 	accepted := 0
 	for _, p := range patches {
-		if p.Withheld {
-			continue
-		}
-		accepted++
-		if p.CPURequest != nil {
-			// savings measured later only if infra changes; track reclaimable requests
+		if !p.Withheld {
+			accepted++
 		}
 	}
 	// Apply to clone only to measure reclaimable request bytes, not money.
 	cloned := CloneSnapshot(in.Snapshot)
-	cpu, mem = ApplyRightsizing(cloned, patches, in.Policy)
+	cpu, mem := ApplyRightsizing(cloned, patches, in.Policy)
 	s := scenarioFromCost(ScenarioRightsizeOnly, in.Snapshot, baseline, nil, cpu, mem)
 	s.Feasible = accepted > 0
 	s.Confidence = ConfidenceMedium

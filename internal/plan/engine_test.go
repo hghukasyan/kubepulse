@@ -108,8 +108,14 @@ func TestMissingPricingCoverage(t *testing.T) {
 		Policy:   PolicyForStrategy(StrategyBalanced),
 	})
 	for _, s := range out.Scenarios {
-		if s.Kind == ScenarioBaseline && s.PricingCoverage != 0 && s.CurrentMonthly == 0 {
-			// uncovered is fine
+		if s.Kind != ScenarioBaseline {
+			continue
+		}
+		if s.PricingCoverage != 0 {
+			t.Fatalf("expected zero pricing coverage without catalog/file, got %v", s.PricingCoverage)
+		}
+		if s.CurrentMonthly != 0 {
+			t.Fatalf("expected zero current monthly without prices, got %v", s.CurrentMonthly)
 		}
 	}
 }
@@ -125,11 +131,15 @@ func TestPrepaidDoesNotInflatePotential(t *testing.T) {
 	}
 	out := Generate(Input{Snapshot: snap, Prices: prices, Strategy: StrategyCostFocused, Policy: PolicyForStrategy(StrategyCostFocused)})
 	for _, s := range out.Scenarios {
-		if s.Kind == ScenarioConsolidateOnly && s.Feasible {
-			// worker-e is prepaid; savings should exclude its hourly when removed
-			if s.PotentialHourlySave > pricing.MoneyFromFloat(0.2) {
-				// demo removable are worker-c (0.096) and possibly others; prepaid excluded
-			}
+		if s.Kind != ScenarioConsolidateOnly || !s.Feasible {
+			continue
+		}
+		// worker-c is hourly ($0.096); worker-e is prepaid and must not add to potential.
+		if s.PotentialHourlySave > pricing.MoneyFromFloat(0.096)+pricing.MoneyFromFloat(0.001) {
+			t.Fatalf("prepaid node appears included in potential savings: %v", s.PotentialHourlySave.Float())
+		}
+		if s.PotentialHourlySave <= 0 {
+			t.Fatal("expected some hourly savings from non-prepaid removable nodes")
 		}
 	}
 }
