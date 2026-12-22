@@ -338,7 +338,13 @@ grep -q -- "--dry-run" /tmp/kubepulse-e2e-optimize-refuse.txt
 grep -q "read-only simulation" /tmp/kubepulse-e2e-optimize.txt
 grep -q "realized hourly savings" /tmp/kubepulse-e2e-optimize.txt
 "${ROOT}/bin/kubepulse" cost --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry inventory --pricing "${ROOT}/examples/pricing.json" --no-color | tee /tmp/kubepulse-e2e-cost.txt
-grep -q "realized hourly savings: \$0.0000" /tmp/kubepulse-e2e-cost.txt
+# Simulation never claims realized savings; accept legacy or Phase-4.x summary wording.
+if ! grep -q "realized hourly savings: \$0.0000" /tmp/kubepulse-e2e-cost.txt && \
+   ! grep -q "Actual realized savings:    \$0.00/month" /tmp/kubepulse-e2e-cost.txt; then
+  echo "cost output missing zero realized savings" >&2
+  exit 1
+fi
+grep -q "Cluster modifications:      None" /tmp/kubepulse-e2e-cost.txt
 
 python3 - <<'PY'
 import json
