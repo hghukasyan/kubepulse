@@ -99,14 +99,16 @@ make build
 ./bin/kubepulse top --demo
 ./bin/kubepulse recommend --demo
 ./bin/kubepulse optimize --demo --dry-run
-./bin/kubepulse cost --demo --pricing examples/pricing.json</pre>
+./bin/kubepulse cost --demo --pricing examples/pricing.json
+./bin/kubepulse plan --demo --dry-run --strategy balanced</pre>
             <button type="button" class="copy-btn" data-copy="./bin/kubepulse doctor --demo
 ./bin/kubepulse top --demo
 ./bin/kubepulse recommend --demo
 ./bin/kubepulse optimize --demo --dry-run
-./bin/kubepulse cost --demo --pricing examples/pricing.json" aria-label="Copy"><span class="copy-label">Copy</span></button>
+./bin/kubepulse cost --demo --pricing examples/pricing.json
+./bin/kubepulse plan --demo --dry-run --strategy balanced" aria-label="Copy"><span class="copy-label">Copy</span></button>
           </div>
-          <p class="ed-lede">Estimated savings are not realized savings. The demo cost command reports estimated hourly savings of $0.0960 and realized hourly savings of $0.0000.</p>
+          <p class="ed-lede">Estimated savings are not realized savings. The demo plan reports potential monthly savings with actual realized savings of $0.00 and cluster modifications none.</p>
         </div>
       </section>
 
@@ -118,14 +120,16 @@ make build
 kubepulse scan
 kubepulse recommend --window 24h
 kubepulse optimize --dry-run
-kubepulse cost --pricing examples/pricing.json</pre>
+kubepulse cost --pricing examples/pricing.json
+kubepulse plan --dry-run --strategy balanced</pre>
             <button type="button" class="copy-btn" data-copy="kubepulse doctor
 kubepulse scan
 kubepulse recommend --window 24h
 kubepulse optimize --dry-run
-kubepulse cost --pricing examples/pricing.json" aria-label="Copy"><span class="copy-label">Copy</span></button>
+kubepulse cost --pricing examples/pricing.json
+kubepulse plan --dry-run --strategy balanced" aria-label="Copy"><span class="copy-label">Copy</span></button>
           </div>
-          <p class="ed-lede"><code>optimize</code>, <code>consolidate</code>, and <code>simulate remove-node</code> require <code>--dry-run</code>.</p>
+          <p class="ed-lede"><code>optimize</code>, <code>consolidate</code>, <code>simulate remove-node</code>, <code>compare</code>, and <code>plan</code> require <code>--dry-run</code>.</p>
         </div>
       </section>
 

@@ -1,0 +1,22 @@
+# Example KubePulse optimization policy overlay.
+# kubepulse plan --policy examples/policy.yaml --dry-run
+
+minObservation: 15m
+minConfidence: medium
+cpuHeadroom: 0.15
+memoryHeadroom: 0.15
+maxCPUReductionPct: 40
+maxMemoryReductionPct: 30
+minNodeCount: 1
+failureToleranceN: 1
+maxDisruptions: 50
+protectedNamespaces:
+  - kube-system
+  - kubepulse
+minMonthlySavings: 0
+maxPricingAge: 168h
+planTTL: 24h
+searchBudget: 64
+allowCrossCloudInfo: true
+allowNodeReplacement: true
+solver: bfd
