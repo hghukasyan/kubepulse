@@ -10,12 +10,13 @@ Mandatory CI gates observed:
 
 | Gate | Result | Link |
 | --- | --- | --- |
-| Push CI (lint, race, amd64, arm64, kind, macos) | success | https://github.com/hghukasyan/kubepulse/actions/runs/50945739359 |
-| Kind disposable E2E | pass (push + PR) | included in CI runs above |
-| Website validate | success | https://github.com/hghukasyan/kubepulse/actions/runs/50945748575 |
-| PR #2 | open | https://github.com/hghukasyan/kubepulse/pull/2 |
+| PR CI (lint, race, ubuntu, macos, amd64, arm64, kind) | success | https://github.com/hghukasyan/kubepulse/actions/runs/50948700633 |
+| Push CI (same tip) | success | https://github.com/hghukasyan/kubepulse/actions/runs/50948694422 |
+| Kind disposable E2E | pass | included in both CI runs |
+| Website validate | success | https://github.com/hghukasyan/kubepulse/actions/runs/50948700636 |
+| PR #2 | open / mergeable | https://github.com/hghukasyan/kubepulse/pull/2 |
 
-PR macOS may queue/cancel under GitHub runner capacity; the same commit’s push workflow macOS job passed in 55s. No release published.
+No release published.
 
 Local gates:
 
@@ -94,7 +95,7 @@ CI `linux-amd64` / `linux-arm64` jobs run optimize/plan-related benches separate
 - Replacement uses catalog capacity × ~0.9 allocatable estimate; not provider-specific kube-reserved tables.
 - Demo rightsizing patches may be empty when the optimize fixture lacks analysis samples.
 - Pareto search is bounded heuristic, not exact multi-objective optimization.
-- Kind E2E and full matrix CI must still be observed green on the PR before calling Phase 5 complete.
+- Replacement allocatable uses a ~0.9 catalog heuristic; refine per-provider kube-reserved models later.
 
 ## Mandatory restrictions honored
 
