@@ -57,10 +57,19 @@ realized hourly savings: $0.0000
 $ kubepulse cost --demo --pricing examples/pricing.json
 realized hourly savings: $0.0000
 estimated hourly savings: $0.0960 (not realized)
+
+$ kubepulse plan --demo --dry-run --strategy balanced
+Selected scenario:         combined
+Current compute cost:       $675.98/month
+Proposed compute cost:      $605.90/month
+Potential savings:          $70.08/month ($840.96/year)
+Actual realized savings:    $0.00
+Cluster modifications:      None
 ```
 
 Estimated savings are not realized savings. `worker-e` is prepaid in the
-demo fixture, so emptying it does not immediately save money.
+demo fixture, so emptying it does not immediately save money. `plan` compares
+multiple scenarios from one immutable baseline and never executes changes.
 
 ## Capabilities
 
@@ -71,6 +80,7 @@ demo fixture, so emptying it does not immediately save money.
 - Dry-run node consolidation, including PDB and affinity blockers
 - Cost estimation from user-provided prices and official cloud catalogs (Hetzner, DigitalOcean)
 - Cross-provider informational server comparison (`compare --dry-run`)
+- Unified smart optimization planner (`plan --dry-run`) with GitOps export
 
 ## Quick start
 
@@ -80,6 +90,9 @@ make build
 ./bin/kubepulse recommend --demo
 ./bin/kubepulse optimize --demo --dry-run
 ./bin/kubepulse cost --demo --pricing examples/pricing.json
+./bin/kubepulse plan --demo --dry-run --strategy balanced
+./bin/kubepulse plan --demo --dry-run --export ./optimization-plan
+./bin/kubepulse plan validate --file ./optimization-plan/plan.json --demo
 ```
 
 Against a cluster:
@@ -90,9 +103,11 @@ kubepulse scan
 kubepulse recommend --window 24h
 kubepulse optimize --dry-run
 kubepulse cost --pricing examples/pricing.json
+kubepulse plan --window 7d --dry-run --strategy balanced
 ```
 
-`optimize`, `consolidate`, and `simulate remove-node` require `--dry-run`.
+`optimize`, `consolidate`, `simulate remove-node`, `compare`, and `plan`
+require `--dry-run`.
 
 ## Installation
 

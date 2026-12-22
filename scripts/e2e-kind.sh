@@ -338,7 +338,13 @@ grep -q -- "--dry-run" /tmp/kubepulse-e2e-optimize-refuse.txt
 grep -q "read-only simulation" /tmp/kubepulse-e2e-optimize.txt
 grep -q "realized hourly savings" /tmp/kubepulse-e2e-optimize.txt
 "${ROOT}/bin/kubepulse" cost --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry inventory --pricing "${ROOT}/examples/pricing.json" --no-color | tee /tmp/kubepulse-e2e-cost.txt
-grep -q "realized hourly savings: \$0.0000" /tmp/kubepulse-e2e-cost.txt
+# Simulation never claims realized savings; accept legacy or Phase-4.x summary wording.
+if ! grep -q "realized hourly savings: \$0.0000" /tmp/kubepulse-e2e-cost.txt && \
+   ! grep -q "Actual realized savings:    \$0.00/month" /tmp/kubepulse-e2e-cost.txt; then
+  echo "cost output missing zero realized savings" >&2
+  exit 1
+fi
+grep -q "Cluster modifications:      None" /tmp/kubepulse-e2e-cost.txt
 
 python3 - <<'PY'
 import json
@@ -365,6 +371,22 @@ PY
 
 grep -q cpu-burn /tmp/kubepulse-e2e-top.txt
 grep -q idle /tmp/kubepulse-e2e-top.txt
+
+if "${ROOT}/bin/kubepulse" plan --kubeconfig "${KUBECONFIG}" --context "${CTX}" --no-color >/tmp/kubepulse-e2e-plan-refuse.txt 2>&1; then
+  echo "plan ran without --dry-run" >&2
+  exit 1
+fi
+grep -q -- "--dry-run" /tmp/kubepulse-e2e-plan-refuse.txt
+"${ROOT}/bin/kubepulse" plan --dry-run --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry inventory --pricing "${ROOT}/examples/pricing.json" --strategy balanced --no-color | tee /tmp/kubepulse-e2e-plan.txt
+grep -q "read-only optimization plan" /tmp/kubepulse-e2e-plan.txt
+grep -q "Actual realized savings" /tmp/kubepulse-e2e-plan.txt
+grep -q "Cluster modifications:      None" /tmp/kubepulse-e2e-plan.txt
+PLAN_EXPORT="${RUNNER_TEMP:-/tmp}/kubepulse-plan-export"
+rm -rf "${PLAN_EXPORT}"
+"${ROOT}/bin/kubepulse" plan --dry-run --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry inventory --pricing "${ROOT}/examples/pricing.json" --export "${PLAN_EXPORT}" --no-color >/tmp/kubepulse-e2e-plan-export.txt
+test -f "${PLAN_EXPORT}/plan.json"
+"${ROOT}/bin/kubepulse" plan validate --file "${PLAN_EXPORT}/plan.json" --kubeconfig "${KUBECONFIG}" --context "${CTX}" --telemetry inventory --no-color | tee /tmp/kubepulse-e2e-plan-validate.txt
+grep -q "plan validate: OK" /tmp/kubepulse-e2e-plan-validate.txt
 
 helm --kubeconfig "${KUBECONFIG}" --kube-context "${CTX}" uninstall kubepulse --namespace "${NS}"
 if "${K[@]}" -n "${NS}" get ds kubepulse-agent >/dev/null 2>&1; then

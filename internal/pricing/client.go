@@ -86,7 +86,7 @@ func (c *HTTPClient) Do(ctx context.Context, req *http.Request) (*http.Response,
 	return resp, err
 }
 
-func (c *HTTPClient) GetJSON(ctx context.Context, url, bearer string) ([]byte, error) {
+func (c *HTTPClient) GetJSON(ctx context.Context, url, bearer string) (body []byte, err error) {
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
@@ -99,8 +99,12 @@ func (c *HTTPClient) GetJSON(ctx context.Context, url, bearer string) ([]byte, e
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+	defer func() {
+		if cerr := resp.Body.Close(); cerr != nil && err == nil {
+			err = cerr
+		}
+	}()
+	body, err = io.ReadAll(io.LimitReader(resp.Body, 32<<20))
 	if err != nil {
 		return nil, err
 	}

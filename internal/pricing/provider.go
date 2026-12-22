@@ -85,9 +85,7 @@ func (r *Registry) Fetch(ctx context.Context, names ...string) (Catalog, error) 
 	if len(out.Offers) == 0 && len(errs) > 0 {
 		return out, fmt.Errorf("pricing fetch failed: %v", errs)
 	}
-	for _, e := range errs {
-		out.Notes = append(out.Notes, e)
-	}
+	out.Notes = append(out.Notes, errs...)
 	return out, nil
 }
 

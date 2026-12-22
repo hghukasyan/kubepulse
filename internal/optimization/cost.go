@@ -6,10 +6,6 @@ import (
 	"github.com/kubepulse/kubepulse/pkg/model"
 )
 
-func costView(cluster schedule.Cluster, plan Plan, prices *pricing.File) CostView {
-	return costViewResolved(cluster, plan, prices, nil, nil, pricing.ResolveOptions{})
-}
-
 func costViewResolved(cluster schedule.Cluster, plan Plan, prices *pricing.File, nodes []model.NodeInventory, catalog *pricing.Catalog, opts pricing.ResolveOptions) CostView {
 	view := CostView{
 		RealizedHourlySavings: 0,
