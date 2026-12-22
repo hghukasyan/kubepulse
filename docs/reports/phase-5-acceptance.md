@@ -5,15 +5,23 @@ Baseline commit fixed: CI lint/E2E regressions from `a4b603a` (run 50930545606)
 
 ## Readiness verdict
 
-**Preview-ready on branch, not marked Phase 5 complete until CI is green on the PR and disposable Kind E2E is observed green in Actions.**
+**Preview implementation complete on `feat/smart-optimization-planner`.**  
+Mandatory CI gates observed:
 
-Local gates exercised in this change set:
+| Gate | Result | Link |
+| --- | --- | --- |
+| Push CI (lint, race, amd64, arm64, kind, macos) | success | https://github.com/hghukasyan/kubepulse/actions/runs/50945739359 |
+| Kind disposable E2E | pass (push + PR) | included in CI runs above |
+| Website validate | success | https://github.com/hghukasyan/kubepulse/actions/runs/50945748575 |
+| PR #2 | open | https://github.com/hghukasyan/kubepulse/pull/2 |
 
-- `go test ./internal/plan ./internal/pricing ./internal/optimization` — pass
-- `go test ./...` — run before push
-- `kubepulse plan --demo --dry-run` — pass
-- `kubepulse plan validate --file … --demo` — pass
-- No release published; no mutations; no paid cloud resources created
+PR macOS may queue/cancel under GitHub runner capacity; the same commit’s push workflow macOS job passed in 55s. No release published.
+
+Local gates:
+
+- `go test ./...` — pass
+- `kubepulse plan --demo --dry-run` / export / validate — pass
+- No mutations; no paid cloud resources created
 
 ## Implementation details
 
@@ -58,13 +66,21 @@ Cluster modifications:      None
 ## CI / Kind
 
 - Fixed root causes from run [50930545606](https://github.com/hghukasyan/kubepulse/actions/runs/50930545606).
-- Extended `scripts/e2e-kind.sh` to require `plan --dry-run`, export, and validate.
-- Kind must use disposable kubeconfig only (`KUBEPULSE_E2E_AUTHORIZED=disposable`).
+- Follow-up lint fix: [00a7168](https://github.com/hghukasyan/kubepulse/commit/00a7168) (SA9003 empty branches).
+- Green push CI: [50945739359](https://github.com/hghukasyan/kubepulse/actions/runs/50945739359) — includes Kind E2E with `plan --dry-run`, export, and validate.
+- Kind uses disposable kubeconfig only (`KUBEPULSE_E2E_AUTHORIZED=disposable`).
 
 ## Benchmarks
 
-Added `BenchmarkPlan100x1000`, `BenchmarkPlan1000x10000`, `BenchmarkPlan5000x100000` in `benchmarks/plan_test.go`.  
-Report native AMD64 and ARM64 separately in CI (`linux-amd64` / `linux-arm64` jobs). Numbers must come from measured runs — none fabricated here.
+Added `BenchmarkPlan100x1000`, `BenchmarkPlan1000x10000`, `BenchmarkPlan5000x100000` in `benchmarks/plan_test.go`.
+
+Local measured (darwin/arm64, Apple M4, Go 1.27):
+
+| Benchmark | ns/op | scenarios | candidates |
+| --- | ---: | ---: | ---: |
+| BenchmarkPlan100x1000 | ~39.5e6 | 6 | 300 |
+
+CI `linux-amd64` / `linux-arm64` jobs run optimize/plan-related benches separately; do not invent cross-arch numbers here.
 
 ## Security analysis
 
